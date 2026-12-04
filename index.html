@@ -107,6 +107,7 @@
       <button data-tab="pendataan" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200">Formulir Pendataan</button>
       <button data-tab="skrd" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200">SKRD (Ketetapan)</button>
       <button data-tab="pembayaran" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200">Bukti Pembayaran</button>
+      <button data-tab="rekapan" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200">Rekapan Per Bulan</button>
       <button data-tab="tarif" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200">Tarif &amp; Pengaturan</button>
     </div>
   </nav>
@@ -353,14 +354,32 @@
         <h2 class="text-base font-bold text-emerald-900 mb-3">Tanda Bukti Pembayaran Retribusi</h2>
         <input type="hidden" id="b-skrd-id" />
         <div class="space-y-2.5 text-xs">
-          <div class="grid grid-cols-2 gap-2">
-            <div>
+          <div class="grid grid-cols-12 gap-2">
+            <div class="col-span-5">
               <label class="block font-semibold text-slate-700 mb-1">No Bukti Pembayaran</label>
               <input id="b-nobukti" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
             </div>
-            <div>
+            <div class="col-span-4">
               <label class="block font-semibold text-slate-700 mb-1">No Urut</label>
               <input id="b-nourut" type="number" value="1" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+            </div>
+            <div class="col-span-3 flex items-end">
+              <button type="button" id="btn-b-lookup" class="w-full px-2 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-semibold">Ambil</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Periode Bulan Retribusi</label>
+              <select id="b-periode-bulan" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white">
+                <option value="1">Januari</option><option value="2">Februari</option><option value="3">Maret</option>
+                <option value="4">April</option><option value="5">Mei</option><option value="6">Juni</option>
+                <option value="7">Juli</option><option value="8">Agustus</option><option value="9">September</option>
+                <option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Periode Tahun</label>
+              <input id="b-periode-tahun" type="number" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
             </div>
           </div>
           <div>
@@ -419,6 +438,7 @@
             <thead class="bg-slate-100 text-slate-700 sticky top-0">
               <tr>
                 <th class="px-3 py-2">No Bukti</th>
+                <th class="px-3 py-2">Periode</th>
                 <th class="px-3 py-2">Tanggal</th>
                 <th class="px-3 py-2">Pembayar</th>
                 <th class="px-3 py-2">Penerima</th>
@@ -429,6 +449,77 @@
               </tr>
             </thead>
             <tbody id="tbody-pembayaran" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB REKAPAN PER BULAN -->
+    <section id="tab-rekapan" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-emerald-900">Rekapan Pembayaran Retribusi Per Bulan</h2>
+            <p class="text-xs text-slate-500">Klik tanda <span class="font-semibold text-rose-700">Belum</span> untuk langsung mencatat pembayaran bulan tersebut, atau <span class="font-semibold text-emerald-700">Lunas</span> untuk melihat bukti.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <label class="font-semibold text-slate-700">Tahun:</label>
+            <select id="rek-tahun" class="px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-semibold"></select>
+            <select id="rek-status" class="px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white">
+              <option value="all">Semua Objek</option>
+              <option value="unpaid">Ada Bulan Belum Bayar</option>
+              <option value="paid_any">Sudah Pernah Bayar</option>
+              <option value="full">Lunas 12 Bulan</option>
+            </select>
+            <input id="rek-search" type="text" placeholder="Cari nama / alamat / jenis..." class="w-52 px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+            <button type="button" id="btn-rek-csv" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold border border-slate-300">Export CSV</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4 text-xs">
+          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+            <span class="text-slate-500 block">Objek Ditampilkan</span>
+            <strong id="rek-stat-objek" class="text-base text-slate-900">0</strong>
+          </div>
+          <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200">
+            <span class="text-emerald-700 block">Total Bulan Lunas</span>
+            <strong id="rek-stat-lunas" class="text-base text-emerald-900">0</strong>
+          </div>
+          <div class="p-3 rounded-lg bg-rose-50 border border-rose-200">
+            <span class="text-rose-700 block">Total Bulan Belum Bayar</span>
+            <strong id="rek-stat-belum" class="text-base text-rose-900">0</strong>
+          </div>
+          <div class="p-3 rounded-lg bg-sky-50 border border-sky-200">
+            <span class="text-sky-700 block">Total Penerimaan Tahun Ini</span>
+            <strong id="rek-stat-total" class="text-base text-sky-900">Rp 0</strong>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto overflow-y-auto max-h-[520px] border border-slate-200 rounded-lg">
+          <table class="min-w-full text-[11px] text-left">
+            <thead class="bg-slate-100 text-slate-700 sticky top-0 z-10">
+              <tr>
+                <th class="px-2.5 py-2 font-semibold">No</th>
+                <th class="px-2.5 py-2 font-semibold min-w-[150px]">Nama / Perusahaan</th>
+                <th class="px-2.5 py-2 font-semibold min-w-[120px]">Jenis</th>
+                <th class="px-2.5 py-2 font-semibold text-right">Tarif/Bln</th>
+                <th class="px-1.5 py-2 font-semibold text-center">Jan</th>
+                <th class="px-1.5 py-2 font-semibold text-center">Feb</th>
+                <th class="px-1.5 py-2 font-semibold text-center">Mar</th>
+                <th class="px-1.5 py-2 font-semibold text-center">Apr</th>
+                <th class="px-1.5 py-2 font-semibold text-center">Mei</th>
+                <th class="px-1.5 py-2 font-semibold text-center">Jun</th>
+                <th class="px-1.5 py-2 font-semibold text-center">Jul</th>
+                <th class="px-1.5 py-2 font-semibold text-center">Agu</th>
+                <th class="px-1.5 py-2 font-semibold text-center">Sep</th>
+                <th class="px-1.5 py-2 font-semibold text-center">Okt</th>
+                <th class="px-1.5 py-2 font-semibold text-center">Nov</th>
+                <th class="px-1.5 py-2 font-semibold text-center">Des</th>
+                <th class="px-2.5 py-2 font-semibold text-center">Lunas</th>
+                <th class="px-2.5 py-2 font-semibold text-right">Total Bayar</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-rekapan" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </div>
@@ -616,6 +707,8 @@ function defaultState() {
       jenis_retribusi: "Pembersihan Acara Lapangan Murjani",
       nama_penerima: "KASPUL",
       tanggal_bayar: "2022-09-26",
+      periode_bulan: 9,
+      periode_tahun: 2022,
       lama_jatuh_tempo_bulan: 0,
       biaya_pokok: 4000000,
       denda_2_persen: 0,
@@ -1149,11 +1242,22 @@ function recalcPayment() {
 document.getElementById("b-pokok").addEventListener("input", recalcPayment);
 document.getElementById("b-bulan").addEventListener("input", recalcPayment);
 
+const NAMA_BULAN = ["", "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+function getPayPeriode(p) {
+  if (p.periode_bulan && p.periode_tahun) return { bulan: Number(p.periode_bulan), tahun: Number(p.periode_tahun) };
+  const parts = String(p.tanggal_bayar || "").split("-");
+  return { tahun: Number(parts[0]) || new Date().getFullYear(), bulan: Number(parts[1]) || 1 };
+}
+
 function renderPembayaranTable() {
   const tbody = document.getElementById("tbody-pembayaran");
-  tbody.innerHTML = state.pembayaran.slice().reverse().map(p => `
+  tbody.innerHTML = state.pembayaran.slice().reverse().map(p => {
+    const per = getPayPeriode(p);
+    return `
     <tr class="hover:bg-slate-50">
       <td class="px-3 py-2 font-mono font-semibold">${esc(p.no_bukti)}</td>
+      <td class="px-3 py-2 font-medium text-sky-800">${NAMA_BULAN[per.bulan] || per.bulan} ${per.tahun}</td>
       <td class="px-3 py-2">${esc(p.tanggal_bayar)}</td>
       <td class="px-3 py-2 font-semibold">${esc(p.nama_pembayar)}</td>
       <td class="px-3 py-2">${esc(p.nama_penerima)}</td>
@@ -1162,7 +1266,7 @@ function renderPembayaranTable() {
       <td class="px-3 py-2 text-right font-bold text-emerald-800">${formatRp(p.total_bayar)}</td>
       <td class="px-3 py-2 text-center"><button type="button" data-pick-pay="${p.id}" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Pilih</button></td>
     </tr>
-  `).join("");
+  `; }).join("");
   if (!document.getElementById("b-nobukti").value) {
     const yr = new Date().getFullYear();
     document.getElementById("b-nobukti").value = `BKT-${yr}-${String(state.pembayaran.length + 1).padStart(4, "0")}`;
@@ -1180,6 +1284,9 @@ document.getElementById("tbody-pembayaran").addEventListener("click", (e) => {
   document.getElementById("b-jenis").value = p.jenis_retribusi;
   document.getElementById("b-penerima").value = p.nama_penerima;
   document.getElementById("b-tanggal").value = p.tanggal_bayar;
+  const per = getPayPeriode(p);
+  document.getElementById("b-periode-bulan").value = String(per.bulan);
+  document.getElementById("b-periode-tahun").value = String(per.tahun);
   document.getElementById("b-pokok").value = p.biaya_pokok;
   document.getElementById("b-bulan").value = p.lama_jatuh_tempo_bulan;
   recalcPayment();
@@ -1207,6 +1314,8 @@ document.getElementById("btn-b-save").addEventListener("click", () => {
     jenis_retribusi: jenis,
     nama_penerima: penerima,
     tanggal_bayar: tgl,
+    periode_bulan: Number(document.getElementById("b-periode-bulan").value) || (Number(tgl.slice(5, 7)) || 1),
+    periode_tahun: Number(document.getElementById("b-periode-tahun").value) || (Number(tgl.slice(0, 4)) || new Date().getFullYear()),
     lama_jatuh_tempo_bulan: bulan,
     biaya_pokok: pokok,
     denda_2_persen: denda,
@@ -1362,6 +1471,174 @@ document.getElementById("btn-close-print").addEventListener("click", () => {
 });
 document.getElementById("btn-do-print").addEventListener("click", () => window.print());
 
+document.getElementById("btn-b-lookup").addEventListener("click", () => {
+  const noU = Number(document.getElementById("b-nourut").value);
+  const w = state.wajib.find(x => Number(x.no_urut) === noU);
+  if (!w) return showToast(`Wajib retribusi No Urut ${noU} tidak ditemukan.`, true);
+  document.getElementById("b-pembayar").value = w.nama;
+  document.getElementById("b-jenis").value = w.jenis_retribusi || "Retribusi Pelayanan Persampahan/Kebersihan";
+  document.getElementById("b-pokok").value = w.biaya_retribusi || 0;
+  recalcPayment();
+  showToast(`Data '${w.nama}' dimuat ke form pembayaran.`);
+});
+
+function populateRekapanYears() {
+  const sel = document.getElementById("rek-tahun");
+  const curVal = sel.value;
+  const years = new Set([new Date().getFullYear(), 2022, 2023, 2024, 2025, 2026]);
+  state.pembayaran.forEach(p => years.add(getPayPeriode(p).tahun));
+  const sorted = Array.from(years).sort((a, b) => b - a);
+  sel.innerHTML = sorted.map(y => `<option value="${y}">${y}</option>`).join("");
+  if (curVal && sorted.includes(Number(curVal))) sel.value = curVal;
+  else sel.value = String(new Date().getFullYear());
+}
+
+function getRekapanRows() {
+  const tahun = Number(document.getElementById("rek-tahun").value) || new Date().getFullYear();
+  const q = document.getElementById("rek-search").value.trim().toLowerCase();
+  const statusFilter = document.getElementById("rek-status").value;
+
+  // Map payments for selected year by no_urut or nama_pembayar
+  const payByNo = {};
+  const payByName = {};
+  state.pembayaran.forEach(p => {
+    const per = getPayPeriode(p);
+    if (per.tahun !== tahun) return;
+    if (p.no_urut != null) {
+      const k = String(p.no_urut);
+      payByNo[k] = payByNo[k] || {};
+      payByNo[k][per.bulan] = p;
+    }
+    const nm = String(p.nama_pembayar || "").trim().toLowerCase();
+    if (nm) {
+      payByName[nm] = payByName[nm] || {};
+      payByName[nm][per.bulan] = p;
+    }
+  });
+
+  const rows = [];
+  state.wajib.slice().sort((a, b) => a.no_urut - b.no_urut || a.id - b.id).forEach(w => {
+    if (q && !(w.nama.toLowerCase().includes(q) || w.alamat.toLowerCase().includes(q) || w.jenis_retribusi.toLowerCase().includes(q) || String(w.no_urut).includes(q))) {
+      return;
+    }
+    const mMap = Object.assign({}, payByName[w.nama.trim().toLowerCase()] || {}, payByNo[String(w.no_urut)] || {});
+    let paidCount = 0;
+    let totalPaid = 0;
+    for (let m = 1; m <= 12; m++) {
+      if (mMap[m]) {
+        paidCount++;
+        totalPaid += Number(mMap[m].total_bayar) || 0;
+      }
+    }
+    if (statusFilter === "unpaid" && paidCount === 12) return;
+    if (statusFilter === "paid_any" && paidCount === 0) return;
+    if (statusFilter === "full" && paidCount < 12) return;
+    rows.push({ w, mMap, paidCount, totalPaid, tahun });
+  });
+  return rows;
+}
+
+function renderRekapan() {
+  populateRekapanYears();
+  const rows = getRekapanRows();
+  let sumLunas = 0, sumBelum = 0, sumBayar = 0;
+  rows.forEach(r => {
+    sumLunas += r.paidCount;
+    sumBelum += (12 - r.paidCount);
+    sumBayar += r.totalPaid;
+  });
+  document.getElementById("rek-stat-objek").textContent = rows.length.toLocaleString("id-ID");
+  document.getElementById("rek-stat-lunas").textContent = sumLunas.toLocaleString("id-ID") + " bln";
+  document.getElementById("rek-stat-belum").textContent = sumBelum.toLocaleString("id-ID") + " bln";
+  document.getElementById("rek-stat-total").textContent = formatRp(sumBayar);
+
+  const tbody = document.getElementById("tbody-rekapan");
+  tbody.innerHTML = rows.map(r => {
+    const w = r.w;
+    let cells = "";
+    for (let m = 1; m <= 12; m++) {
+      const p = r.mMap[m];
+      if (p) {
+        cells += `<td class="px-1 py-1.5 text-center"><button type="button" data-rek-paid="${p.id}" title="Lunas (${esc(p.no_bukti)}) - Klik untuk lihat" class="px-1.5 py-0.5 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold">✓</button></td>`;
+      } else {
+        cells += `<td class="px-1 py-1.5 text-center"><button type="button" data-rek-pay-wajib="${w.id}" data-rek-bulan="${m}" data-rek-tahun="${r.tahun}" title="Belum Bayar ${NAMA_BULAN[m]} ${r.tahun} - Klik untuk bayar" class="px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-200 text-rose-700 font-semibold">-</button></td>`;
+      }
+    }
+    return `
+      <tr class="hover:bg-slate-50">
+        <td class="px-2.5 py-1.5 text-center font-medium">${w.no_urut}</td>
+        <td class="px-2.5 py-1.5 font-semibold text-slate-900">${esc(w.nama)}</td>
+        <td class="px-2.5 py-1.5 text-slate-600">${esc(w.jenis_retribusi)}</td>
+        <td class="px-2.5 py-1.5 text-right">${formatRp(w.biaya_retribusi)}</td>
+        ${cells}
+        <td class="px-2.5 py-1.5 text-center font-bold ${r.paidCount === 12 ? 'text-emerald-700' : 'text-amber-700'}">${r.paidCount}/12</td>
+        <td class="px-2.5 py-1.5 text-right font-semibold">${formatRp(r.totalPaid)}</td>
+      </tr>
+    `;
+  }).join("") || `<tr><td colspan="18" class="px-4 py-6 text-center text-slate-400">Tidak ada data yang cocok dengan filter.</td></tr>`;
+}
+
+document.getElementById("rek-tahun").addEventListener("change", renderRekapan);
+document.getElementById("rek-status").addEventListener("change", renderRekapan);
+document.getElementById("rek-search").addEventListener("input", renderRekapan);
+
+document.getElementById("tbody-rekapan").addEventListener("click", (e) => {
+  const paidBtn = e.target.closest("[data-rek-paid]");
+  if (paidBtn) {
+    const p = state.pembayaran.find(x => x.id === Number(paidBtn.dataset.rekPaid));
+    if (p) {
+      document.getElementById("b-nobukti").value = p.no_bukti;
+      document.getElementById("b-nourut").value = p.no_urut || "";
+      document.getElementById("b-pembayar").value = p.nama_pembayar;
+      document.getElementById("b-jenis").value = p.jenis_retribusi;
+      document.getElementById("b-penerima").value = p.nama_penerima;
+      document.getElementById("b-tanggal").value = p.tanggal_bayar;
+      document.getElementById("b-pokok").value = p.biaya_pokok;
+      document.getElementById("b-bulan").value = p.lama_jatuh_tempo_bulan;
+      const per = getPayPeriode(p);
+      document.getElementById("b-periode-bulan").value = String(per.bulan);
+      document.getElementById("b-periode-tahun").value = String(per.tahun);
+      recalcPayment();
+      switchTab("pembayaran");
+    }
+    return;
+  }
+  const payBtn = e.target.closest("[data-rek-pay-wajib]");
+  if (payBtn) {
+    const w = state.wajib.find(x => x.id === Number(payBtn.dataset.rekPayWajib));
+    if (w) {
+      document.getElementById("b-skrd-id").value = "";
+      document.getElementById("b-nourut").value = w.no_urut;
+      document.getElementById("b-pembayar").value = w.nama;
+      document.getElementById("b-jenis").value = w.jenis_retribusi || "Retribusi Pelayanan Persampahan/Kebersihan";
+      document.getElementById("b-pokok").value = w.biaya_retribusi || 0;
+      document.getElementById("b-bulan").value = "0";
+      document.getElementById("b-periode-bulan").value = payBtn.dataset.rekBulan;
+      document.getElementById("b-periode-tahun").value = payBtn.dataset.rekTahun;
+      recalcPayment();
+      switchTab("pembayaran");
+      showToast(`Siap catat pembayaran ${w.nama} (${NAMA_BULAN[Number(payBtn.dataset.rekBulan)]} ${payBtn.dataset.rekTahun})`);
+    }
+  }
+});
+
+document.getElementById("btn-rek-csv").addEventListener("click", () => {
+  const rows = getRekapanRows();
+  const tahun = document.getElementById("rek-tahun").value;
+  const headers = ["No Urut", "Nama/Perusahaan", "Jenis Retribusi", "Tarif/Bln", ...NAMA_BULAN.slice(1), "Bulan Lunas", "Total Dibayar"];
+  const csvRows = rows.map(r => {
+    const months = [];
+    for (let m = 1; m <= 12; m++) months.push(r.mMap[m] ? "LUNAS" : "BELUM");
+    return [r.w.no_urut, r.w.nama, r.w.jenis_retribusi, r.w.biaya_retribusi, ...months, `${r.paidCount}/12`, r.totalPaid];
+  });
+  const csvContent = "\uFEFF" + [headers, ...csvRows].map(r => r.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `rekapan_retribusi_${tahun}.csv`;
+  a.click();
+});
+
 function refreshAll() {
   renderStats();
   renderTarifOptions();
@@ -1369,6 +1646,7 @@ function refreshAll() {
   renderPendataan();
   renderSkrdTable();
   renderPembayaranTable();
+  renderRekapan();
   loadSettingsUI();
 }
 
@@ -1514,6 +1792,8 @@ document.getElementById("acc-list").addEventListener("click", (e) => {
 const todayStr = new Date().toISOString().slice(0, 10);
 document.getElementById("s-tanggal").value = todayStr;
 document.getElementById("b-tanggal").value = todayStr;
+document.getElementById("b-periode-bulan").value = String(new Date().getMonth() + 1);
+document.getElementById("b-periode-tahun").value = String(new Date().getFullYear());
 clearWajibForm();
 refreshAll();
 recalcPayment();
