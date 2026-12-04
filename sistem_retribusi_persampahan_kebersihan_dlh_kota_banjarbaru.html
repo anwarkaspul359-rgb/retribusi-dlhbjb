@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Retribusi Persampahan &amp; Kebersihan — DLH Kota Banjarbaru</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    @media print {
+      body * { visibility: hidden !important; }
+      #print-area, #print-area * { visibility: visible !important; }
+      #print-area {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        padding: 16px !important;
+        background: #fff !important;
+        box-shadow: none !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Layar Login -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-950 via-emerald-900 to-slate-900 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 sm:p-8 border border-emerald-800/20">
+      <div class="text-center mb-6">
+        <div class="w-12 h-12 rounded-xl bg-emerald-900 text-white flex items-center justify-center mx-auto mb-3 font-bold text-lg shadow">DLH</div>
+        <h1 class="text-lg font-bold text-slate-900">PEMERINTAH KOTA BANJARBARU</h1>
+        <p class="text-xs font-semibold text-emerald-800">DINAS LINGKUNGAN HIDUP</p>
+        <p class="text-xs text-slate-500 mt-1">Silakan masuk untuk mengakses Sistem Retribusi Persampahan/Kebersihan</p>
+      </div>
+      <form id="form-login" class="space-y-4 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Username</label>
+          <input id="login-user" type="text" required autocomplete="username" placeholder="Masukkan username" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Password</label>
+          <div class="relative">
+            <input id="login-pass" type="password" required autocomplete="current-password" placeholder="Masukkan password" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700 pr-16" />
+            <button type="button" id="btn-toggle-pass" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500 hover:text-slate-800">Lihat</button>
+          </div>
+        </div>
+        <div id="login-error" class="hidden p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium"></div>
+        <button type="submit" class="w-full py-2.5 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white text-sm font-semibold shadow transition">Masuk Aplikasi</button>
+      </form>
+      <div class="mt-5 pt-4 border-t border-slate-200 text-[11px] text-slate-500 text-center">
+        Akun awal: <span class="font-mono font-semibold text-slate-700">admin</span> / <span class="font-mono font-semibold text-slate-700">dlh2026</span> (segera ubah di menu Pengaturan)
+      </div>
+    </div>
+  </div>
+
+  <!-- App Shell (tersembunyi sebelum login) -->
+  <div id="app-shell" class="hidden min-h-screen flex-col">
+
+  <!-- Header -->
+  <header class="bg-emerald-900 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <h1 id="hdr-instansi" class="text-lg sm:text-xl font-bold tracking-tight">PEMERINTAH KOTA BANJARBARU — DINAS LINGKUNGAN HIDUP</h1>
+        <p class="text-emerald-100 text-xs sm:text-sm">Aplikasi Web Pengelolaan Retribusi Pelayanan Persampahan/Kebersihan, SKRD &amp; Bukti Pembayaran</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="lbl-current-user" class="px-2.5 py-1 rounded-lg bg-emerald-950/60 text-emerald-100 text-xs font-semibold border border-emerald-700/50"></span>
+        <button id="btn-export-json" class="px-3 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-xs font-medium border border-emerald-700 transition">Backup JSON</button>
+        <label class="px-3 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-xs font-medium border border-emerald-700 transition cursor-pointer">
+          Restore JSON
+          <input id="input-import-json" type="file" accept=".json" class="hidden" />
+        </label>
+        <button id="btn-logout" type="button" class="px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-xs font-semibold border border-rose-600 transition">Keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Summary Cards -->
+  <section class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-500">Total Wajib Retribusi</p>
+        <p id="stat-wajib" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-500">Potensi Retribusi / Bulan</p>
+        <p id="stat-potensi" class="text-xl sm:text-2xl font-bold text-emerald-700 mt-1">Rp 0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-500">Total SKRD Diterbitkan</p>
+        <p id="stat-skrd" class="text-xl sm:text-2xl font-bold text-sky-700 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-500">Total Penerimaan Tercatat</p>
+        <p id="stat-penerimaan" class="text-xl sm:text-2xl font-bold text-emerald-800 mt-1">Rp 0</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Navigation Tabs -->
+  <nav class="max-w-7xl w-full mx-auto px-4 sm:px-6 mt-4">
+    <div class="flex flex-wrap gap-1.5 border-b border-slate-200 pb-2" id="nav-tabs">
+      <button data-tab="data-lengkap" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-700 text-white">Data Wajib Retribusi</button>
+      <button data-tab="pendataan" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200">Formulir Pendataan</button>
+      <button data-tab="skrd" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200">SKRD (Ketetapan)</button>
+      <button data-tab="pembayaran" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200">Bukti Pembayaran</button>
+      <button data-tab="tarif" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200">Tarif &amp; Pengaturan</button>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 flex-1">
+
+    <!-- TAB 1: DATA WAJIB RETRIBUSI -->
+    <section id="tab-data-lengkap" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2 flex-1">
+            <input id="search-wajib" type="text" placeholder="Cari nama, alamat, jenis retribusi, atau kode..." class="w-full sm:w-80 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="wajib-count-badge" class="text-xs text-slate-500 font-medium"></span>
+            <button id="btn-export-csv" class="px-3 py-2 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300">Export CSV</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto overflow-y-auto max-h-[520px] border border-slate-200 rounded-lg">
+          <table class="min-w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-700 sticky top-0 z-10">
+              <tr>
+                <th class="px-3 py-2.5 font-semibold">No</th>
+                <th class="px-3 py-2.5 font-semibold">Nama / Perusahaan</th>
+                <th class="px-3 py-2.5 font-semibold">Alamat Lengkap</th>
+                <th class="px-3 py-2.5 font-semibold text-center">Kode</th>
+                <th class="px-3 py-2.5 font-semibold">Jenis Retribusi</th>
+                <th class="px-3 py-2.5 font-semibold text-right">Biaya (Rp)</th>
+                <th class="px-3 py-2.5 font-semibold text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-wajib" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-4 shadow-sm h-fit">
+        <h2 class="text-base font-bold text-emerald-900 mb-3">Detail Wajib Retribusi</h2>
+        <form id="form-wajib" class="space-y-2.5 text-xs">
+          <input type="hidden" id="w-id" />
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">No Urut</label>
+              <input id="w-no" type="number" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+            </div>
+            <div class="col-span-2">
+              <label class="block font-semibold text-slate-700 mb-1">Nama / Perusahaan *</label>
+              <input id="w-nama" type="text" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+            </div>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Alamat Lengkap</label>
+            <input id="w-alamat" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Kode Golongan</label>
+            <select id="w-kode" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white"></select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Jenis Retribusi</label>
+              <input id="w-jenis" type="text" readonly class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-slate-100 text-slate-600" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Biaya (Rp)</label>
+              <input id="w-biaya" type="number" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+            </div>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Kec</label>
+              <input id="w-kec" type="text" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Kel</label>
+              <input id="w-kel" type="text" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">RW</label>
+              <input id="w-rw" type="text" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">RT</label>
+              <input id="w-rt" type="text" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">No Rmh</label>
+              <input id="w-normh" type="text" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-2">
+            <button type="button" id="btn-w-save-new" class="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold">Simpan Baru</button>
+            <button type="button" id="btn-w-update" class="px-3 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-semibold">Update Data</button>
+            <button type="button" id="btn-w-reset" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold border border-slate-300">Reset Form</button>
+            <button type="button" id="btn-w-delete" class="px-3 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-semibold">Hapus Data</button>
+          </div>
+          <button type="button" id="btn-w-to-skrd" class="w-full mt-2 px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold">Buat SKRD dari Data Terpilih →</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 2: FORMULIR PENDATAAN -->
+    <section id="tab-pendataan" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <h2 class="text-base font-bold text-emerald-900 mb-3">Formulir Pendaftaran &amp; Pendataan Wajib Retribusi</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs">
+          <div class="lg:col-span-2">
+            <label class="block font-semibold text-slate-700 mb-1">Nama / Perusahaan *</label>
+            <input id="p-nama" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block font-semibold text-slate-700 mb-1">Alamat Lengkap</label>
+            <input id="p-alamat" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block font-semibold text-slate-700 mb-1">Kode Golongan</label>
+            <select id="p-kode" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white"></select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">No Rumah</label>
+            <input id="p-normh" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">RT</label>
+            <input id="p-rt" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">RW</label>
+            <input id="p-rw" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          </div>
+          <div class="lg:col-span-3 flex items-end">
+            <button type="button" id="btn-p-add" class="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold">+ Tambah ke Daftar Formulir</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="overflow-x-auto border border-slate-200 rounded-lg mb-3">
+          <table class="min-w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-700">
+              <tr>
+                <th class="px-3 py-2">No</th>
+                <th class="px-3 py-2">Nama / Perusahaan</th>
+                <th class="px-3 py-2">Alamat</th>
+                <th class="px-3 py-2">No</th>
+                <th class="px-3 py-2">RT</th>
+                <th class="px-3 py-2">RW</th>
+                <th class="px-3 py-2">Jenis Retribusi</th>
+                <th class="px-3 py-2 text-right">Biaya (Rp)</th>
+                <th class="px-3 py-2 text-center">Hapus</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-pendataan" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="font-semibold text-slate-700">Petugas Pendata:</label>
+            <input id="p-petugas" type="text" placeholder="Nama Petugas" class="px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+            <label class="font-semibold text-slate-700">NIP:</label>
+            <input id="p-nip" type="text" placeholder="NIP Petugas" class="px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="btn-p-clear" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold border border-slate-300">Kosongkan</button>
+            <button type="button" id="btn-p-commit" class="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold">Simpan Semua ke Data Wajib</button>
+            <button type="button" id="btn-p-print" class="px-4 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-semibold">Cetak Formulir</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SKRD -->
+    <section id="tab-skrd" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-4 shadow-sm h-fit">
+        <h2 class="text-base font-bold text-emerald-900 mb-3">Penerbitan SKRD (Surat Ketetapan Retribusi Daerah)</h2>
+        <div class="flex items-center gap-2 mb-3 pb-3 border-b border-slate-200 text-xs">
+          <label class="font-semibold text-slate-700">No Urut Wajib Retribusi:</label>
+          <input id="s-nourut" type="number" value="1" class="w-20 px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          <button type="button" id="btn-s-lookup" class="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-semibold">Ambil Data</button>
+        </div>
+        <div class="space-y-2.5 text-xs">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Nomor SKRD</label>
+            <input id="s-noskrd" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Nama / Perusahaan *</label>
+            <input id="s-nama" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Jenis Objek Retribusi *</label>
+            <input id="s-jenis" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Jumlah Retribusi (Rp) *</label>
+              <input id="s-biaya" type="number" value="0" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Tanggal SKRD</label>
+              <input id="s-tanggal" type="date" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+            </div>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Terbilang</label>
+            <input id="s-terbilang" type="text" readonly class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-slate-100 italic text-slate-700" />
+          </div>
+          <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-[11px] leading-relaxed">
+            <strong>Perhatian:</strong> Apabila SKRD ini tidak atau kurang dibayar dalam waktu paling lama 30 hari setelah diterima (jatuh tempo), dikenakan sanksi administrasi berupa bunga sebesar <strong>2% per bulan</strong>.
+          </div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button type="button" id="btn-s-save" class="px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold">Simpan SKRD</button>
+            <button type="button" id="btn-s-print" class="px-3.5 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-semibold">Preview / Cetak SKRD</button>
+            <button type="button" id="btn-s-topay" class="px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold">Bayar →</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <h3 class="text-base font-bold text-slate-800 mb-3">Daftar SKRD Diterbitkan</h3>
+        <div class="overflow-x-auto max-h-[500px] border border-slate-200 rounded-lg">
+          <table class="min-w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-700 sticky top-0">
+              <tr>
+                <th class="px-3 py-2">No SKRD</th>
+                <th class="px-3 py-2">Tanggal</th>
+                <th class="px-3 py-2">Nama / Perusahaan</th>
+                <th class="px-3 py-2">Jenis Objek</th>
+                <th class="px-3 py-2 text-right">Jumlah</th>
+                <th class="px-3 py-2 text-center">Status</th>
+                <th class="px-3 py-2 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-skrd" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: BUKTI PEMBAYARAN -->
+    <section id="tab-pembayaran" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-4 shadow-sm h-fit">
+        <h2 class="text-base font-bold text-emerald-900 mb-3">Tanda Bukti Pembayaran Retribusi</h2>
+        <input type="hidden" id="b-skrd-id" />
+        <div class="space-y-2.5 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">No Bukti Pembayaran</label>
+              <input id="b-nobukti" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">No Urut</label>
+              <input id="b-nourut" type="number" value="1" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+            </div>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Dari Nama (Pembayar) *</label>
+            <input id="b-pembayar" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Jenis Retribusi *</label>
+            <input id="b-jenis" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Nama Penerima / Bendahara *</label>
+              <input id="b-penerima" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Tanggal Bayar</label>
+              <input id="b-tanggal" type="date" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Biaya Pokok (Rp) *</label>
+              <input id="b-pokok" type="number" value="0" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Lama Jatuh Tempo (Bulan)</label>
+              <input id="b-bulan" type="number" min="0" value="0" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Denda 2% / Bulan (Rp)</label>
+              <input id="b-denda" type="text" readonly class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-slate-100" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Total Dibayar (Rp)</label>
+              <input id="b-total" type="text" readonly class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-emerald-50 font-bold text-emerald-900" />
+            </div>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Terbilang</label>
+            <input id="b-terbilang" type="text" readonly class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-slate-100 italic text-slate-700" />
+          </div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button type="button" id="btn-b-save" class="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold">Simpan Pembayaran</button>
+            <button type="button" id="btn-b-print" class="px-4 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-semibold">Preview / Cetak Bukti</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <h3 class="text-base font-bold text-slate-800 mb-3">Riwayat Pembayaran Retribusi</h3>
+        <div class="overflow-x-auto max-h-[500px] border border-slate-200 rounded-lg">
+          <table class="min-w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-700 sticky top-0">
+              <tr>
+                <th class="px-3 py-2">No Bukti</th>
+                <th class="px-3 py-2">Tanggal</th>
+                <th class="px-3 py-2">Pembayar</th>
+                <th class="px-3 py-2">Penerima</th>
+                <th class="px-3 py-2 text-right">Pokok</th>
+                <th class="px-3 py-2 text-right">Denda</th>
+                <th class="px-3 py-2 text-right">Total</th>
+                <th class="px-3 py-2 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-pembayaran" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: TARIF & PENGATURAN -->
+    <section id="tab-tarif" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <h2 class="text-base font-bold text-emerald-900 mb-3">Referensi Kode Golongan &amp; Tarif Retribusi</h2>
+        <div class="flex flex-wrap gap-2 mb-3 text-xs">
+          <input id="t-kode" type="text" placeholder="Kode (mis. 4120)" class="w-28 px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          <input id="t-jenis" type="text" placeholder="Jenis Retribusi / Golongan" class="flex-1 min-w-[180px] px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          <input id="t-biaya" type="number" placeholder="Tarif (Rp)" class="w-32 px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          <button type="button" id="btn-t-save" class="px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold">Simpan Tarif</button>
+        </div>
+        <div class="overflow-x-auto max-h-[450px] border border-slate-200 rounded-lg">
+          <table class="min-w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-700 sticky top-0">
+              <tr>
+                <th class="px-3 py-2 text-center">Kode</th>
+                <th class="px-3 py-2">Jenis Retribusi</th>
+                <th class="px-3 py-2 text-right">Tarif (Rp)</th>
+                <th class="px-3 py-2 text-center">Pilih</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-tarif" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-4 shadow-sm h-fit">
+        <h2 class="text-base font-bold text-emerald-900 mb-3">Pengaturan Kop Surat &amp; Pejabat</h2>
+        <div class="space-y-2.5 text-xs">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Nama Pemerintah</label>
+            <input id="set-pemerintah" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Nama Dinas</label>
+            <input id="set-dinas" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Alamat Dinas</label>
+            <input id="set-alamat" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Nama Kepala Dinas</label>
+            <input id="set-kadis" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">NIP Kepala Dinas</label>
+            <input id="set-nip" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Bendahara Penerimaan Default</label>
+            <input id="set-bendahara" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          </div>
+          <div class="flex flex-wrap gap-2 pt-2">
+            <button type="button" id="btn-set-save" class="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold">Simpan Pengaturan</button>
+            <button type="button" id="btn-reset-all" class="px-4 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold">Reset ke Data Awal Excel</button>
+          </div>
+        </div>
+
+        <hr class="my-5 border-slate-200" />
+        <h3 class="text-sm font-bold text-emerald-900 mb-2">Keamanan &amp; Akun Login</h3>
+        <div class="space-y-2.5 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Username</label>
+              <input id="acc-user" type="text" placeholder="admin / petugas1" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Password Baru</label>
+              <input id="acc-pass" type="password" placeholder="Minimal 4 karakter" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+            </div>
+          </div>
+          <button type="button" id="btn-acc-save" class="px-4 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-semibold">Simpan / Tambah Akun</button>
+          <div id="acc-list" class="pt-2 space-y-1"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  </div>
+
+  <!-- Modal Print Preview -->
+  <div id="print-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl">
+      <div class="no-print flex items-center justify-between px-5 py-3 border-b border-slate-200">
+        <h3 id="print-modal-title" class="font-bold text-slate-800 text-sm">Pratinjau Cetak Dokumen</h3>
+        <div class="flex gap-2">
+          <button type="button" id="btn-do-print" class="px-4 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold">Cetak / Simpan PDF</button>
+          <button type="button" id="btn-close-print" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Tutup</button>
+        </div>
+      </div>
+      <div id="print-area" class="p-6 overflow-y-auto text-black"></div>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi -->
+  <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl max-w-sm w-full p-5 shadow-xl">
+      <h3 class="font-bold text-slate-900 text-sm mb-2">Konfirmasi</h3>
+      <p id="confirm-msg" class="text-xs text-slate-600 mb-4"></p>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="btn-confirm-no" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Batal</button>
+        <button type="button" id="btn-confirm-yes" class="px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-lg shadow-lg text-xs font-semibold text-white bg-emerald-800"></div>
+
+<script>
+const STORAGE_KEY = "dlh_banjarbaru_retribusi_v1";
+
+const SEED_TARIF = [{"kode": "2100", "jenis": "Panti", "biaya": 2500}, {"kode": "2111", "jenis": "Sekolah Dasar Menegah", "biaya": 7000}, {"kode": "2112", "jenis": "Perguruan Tinggi Negri", "biaya": 8000}, {"kode": "2113", "jenis": "Pendidikan Non Formal", "biaya": 7500}, {"kode": "2121", "jenis": "Pendidikan Menengah Swasta", "biaya": 8500}, {"kode": "2122", "jenis": "Perguruan Tinggi Swasta", "biaya": 9500}, {"kode": "2123", "jenis": "Pendidikan Non Formal Swasta", "biaya": 9000}, {"kode": "3110", "jenis": "Rumah Sakit Pemerintah", "biaya": 150000}, {"kode": "3120", "jenis": "Rumah Sakit Swasta", "biaya": 150000}, {"kode": "3130", "jenis": "Tempat Praktek Dokter", "biaya": 20000}, {"kode": "4110", "jenis": "Rumah Tangga RT 6", "biaya": 15000}, {"kode": "4120", "jenis": "Rumah Tangga RT 5", "biaya": 12500}, {"kode": "4130", "jenis": "Rumah Tangga RT 4", "biaya": 10000}, {"kode": "4140", "jenis": "Rumah Tangga RT 3", "biaya": 7500}, {"kode": "4150", "jenis": "Rumah Tangga RT 2", "biaya": 5000}, {"kode": "4160", "jenis": "Rumah Tangga RT 1", "biaya": 2500}, {"kode": "5110", "jenis": "Warung/Depot", "biaya": 7500}, {"kode": "5121", "jenis": "Apotek", "biaya": 12500}, {"kode": "5122", "jenis": "Warnet", "biaya": 12500}, {"kode": "5123", "jenis": "Panti Pijat", "biaya": 12500}, {"kode": "5124", "jenis": "Salon", "biaya": 12500}, {"kode": "5131", "jenis": "Mini Market", "biaya": 20000}, {"kode": "5132", "jenis": "Bengkel / Show Room", "biaya": 25000}, {"kode": "5141", "jenis": "Pabrik", "biaya": 200000}, {"kode": "5142", "jenis": "Pergudangan", "biaya": 200000}, {"kode": "5143", "jenis": "Bank", "biaya": 200000}, {"kode": "5144", "jenis": "Real Estate", "biaya": 200000}, {"kode": "5150", "jenis": "Restoran", "biaya": 100000}, {"kode": "51611", "jenis": "Hotel Bintang 5 200 Kamar Kebawah", "biaya": 300000}, {"kode": "51612", "jenis": "Hotel Bintang 5 Di Atas 200 Kamar", "biaya": 400000}, {"kode": "51621", "jenis": "Hotel Bintang 4 100 Kamar Kebawah", "biaya": 225000}, {"kode": "51622", "jenis": "Hotel Bintang 4 Di Atas 100 Kamar", "biaya": 245000}, {"kode": "51631", "jenis": "Hotel Bintang 3 100 Kamar Kebawah", "biaya": 210000}, {"kode": "51632", "jenis": "Hotel Bintang 3 Di Atas 200 Kamar", "biaya": 215000}, {"kode": "51641", "jenis": "Hotel Bintang 2 100 Kamar Kebawah", "biaya": 195000}, {"kode": "51642", "jenis": "Hotel Bintang 2 Di Atas 100 Kamar", "biaya": 205000}, {"kode": "51651", "jenis": "Hotel Bintang 1 100 Kamar Kebawah", "biaya": 180000}, {"kode": "51652", "jenis": "Hotel Bintang 1 Di Atas 100 Kamar", "biaya": 190000}, {"kode": "51661", "jenis": "Hotel Melati 50 Kamar Kebawah", "biaya": 120000}, {"kode": "51662", "jenis": "Hotel Melati Di Atas 50 Kamar", "biaya": 140000}, {"kode": "6110", "jenis": "Pasar Pemerintah", "biaya": 25000}, {"kode": "6120", "jenis": "Pasar Swasta", "biaya": 100000}, {"kode": "6130", "jenis": "Mall", "biaya": 7000000}, {"kode": "7110", "jenis": "Hiburan Malam Lapangan Terbuka", "biaya": 500000}, {"kode": "7120", "jenis": "Kegiatan Sosial, Pendidikan, Budaya", "biaya": 100000}, {"kode": "8110", "jenis": "Pedagang Kaki Lima", "biaya": 1000}, {"kode": "8120", "jenis": "Membuang Langsung Ke TPA", "biaya": 65000}];
+const SEED_WAJIB = [{"id": 1, "no_urut": 1, "nama": "BRI", "alamat": "JL. A.Yani Km.34", "kode_golongan": "5143", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "1", "no_rumah": "1", "jenis_retribusi": "Bank", "biaya_retribusi": 200000}, {"id": 2, "no_urut": 2, "nama": "BNI", "alamat": "JL.A.Yani Km 34", "kode_golongan": "5143", "kode_kecamatan": "1", "kode_kelurahan": "3", "rw": "2", "rt": "2", "no_rumah": "2", "jenis_retribusi": "Bank", "biaya_retribusi": 200000}, {"id": 3, "no_urut": 3, "nama": "BNI", "alamat": "JL.A.Yani  Landasan Ulin", "kode_golongan": "5143", "kode_kecamatan": "4", "kode_kelurahan": "5", "rw": "3", "rt": "3", "no_rumah": "3", "jenis_retribusi": "Bank", "biaya_retribusi": 200000}, {"id": 4, "no_urut": 4, "nama": "BNI", "alamat": "JL.Mistar Cempaka", "kode_golongan": "5143", "kode_kecamatan": "1", "kode_kelurahan": "4", "rw": "4", "rt": "4", "no_rumah": "4", "jenis_retribusi": "Bank", "biaya_retribusi": 200000}, {"id": 5, "no_urut": 5, "nama": "Danamon", "alamat": "JL.A.Yani Km.34 No.31", "kode_golongan": "5143", "kode_kecamatan": "1", "kode_kelurahan": "2", "rw": "5", "rt": "5", "no_rumah": "5", "jenis_retribusi": "Bank", "biaya_retribusi": 200000}, {"id": 6, "no_urut": 6, "nama": "BNI Syariah", "alamat": "JL.A.Yani Km.35,5 Banjarbaru", "kode_golongan": "5143", "kode_kecamatan": "02", "kode_kelurahan": "1", "rw": "6", "rt": "6", "no_rumah": "6", "jenis_retribusi": "Bank", "biaya_retribusi": 200000}, {"id": 7, "no_urut": 7, "nama": "Bukopin", "alamat": "JL.A.Yani km.36 Banjarbaru", "kode_golongan": "5143", "kode_kecamatan": "2", "kode_kelurahan": "1", "rw": "7", "rt": "7", "no_rumah": "7", "jenis_retribusi": "Bank", "biaya_retribusi": 200000}, {"id": 8, "no_urut": 8, "nama": "BTN", "alamat": "JL.A.Yani Km.33 Banjarbaru", "kode_golongan": "5143", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "8", "rt": "8", "no_rumah": "8", "jenis_retribusi": "Bank", "biaya_retribusi": 200000}, {"id": 9, "no_urut": 9, "nama": "BCA", "alamat": "JL.A.Yani Km.33,5 Banjarbaru", "kode_golongan": "5143", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "9", "rt": "9", "no_rumah": "9", "jenis_retribusi": "Bank", "biaya_retribusi": 200000}, {"id": 10, "no_urut": 10, "nama": "MANDIRI", "alamat": "JL.A.Yani Km.33,5 Banjarbaru", "kode_golongan": "5143", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "10", "rt": "10", "no_rumah": "10", "jenis_retribusi": "Bank", "biaya_retribusi": 200000}, {"id": 11, "no_urut": 11, "nama": "BRI Syariah", "alamat": "JL.A.Yani Km.33,5 Banjarbaru", "kode_golongan": "5143", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "11", "rt": "11", "no_rumah": "11", "jenis_retribusi": "Bank", "biaya_retribusi": 200000}, {"id": 12, "no_urut": 12, "nama": "SOEMITRO", "alamat": "GG.Cendrawasih", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 13, "no_urut": 13, "nama": "SUKAMAN", "alamat": "GG.Cendrawasih", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 14, "no_urut": 14, "nama": "ALI MAKSUM", "alamat": "GG.Cendrawasih", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 15, "no_urut": 15, "nama": "HJ.NORSIDAH", "alamat": "GG.Cendrawasih", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 16, "no_urut": 16, "nama": "WHYUNI", "alamat": "GG.Cendrawasih", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 17, "no_urut": 17, "nama": "HB.IDRUS", "alamat": "GG.Cendrawasih", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 18, "no_urut": 18, "nama": "PUJI WALUYO", "alamat": "GG.Cendrawasih", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 19, "no_urut": 19, "nama": "TIMBUL SIRAIT", "alamat": "GG.Logam", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 20, "no_urut": 20, "nama": "EKO SUPRAPTO", "alamat": "GG.Logam", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 21, "no_urut": 21, "nama": "RASYID", "alamat": "GG.Logam", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 22, "no_urut": 22, "nama": "ZAINAL", "alamat": "GG.Logam", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 23, "no_urut": 23, "nama": "LILIS SUPIYANI", "alamat": "GG.Logam", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 24, "no_urut": 24, "nama": "RAMDANI", "alamat": "GG.Logam", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 25, "no_urut": 25, "nama": "EKO HARMONO", "alamat": "GG.Logam", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 26, "no_urut": 26, "nama": "HERMANO", "alamat": "GG.Logam", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 27, "no_urut": 27, "nama": "MAMA LANA", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 28, "no_urut": 28, "nama": "ABDUL MALIK.S", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 29, "no_urut": 29, "nama": "SUPARNO", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 30, "no_urut": 30, "nama": "BUDI SAHALA", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 31, "no_urut": 31, "nama": "KARNASIH", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 32, "no_urut": 32, "nama": "IWAN DARYANTO", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 33, "no_urut": 33, "nama": "HADI OSMA", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 34, "no_urut": 34, "nama": "GATOT", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 35, "no_urut": 35, "nama": "WINDA", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 36, "no_urut": 36, "nama": "RAJIAH", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 37, "no_urut": 37, "nama": "YENNI", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 38, "no_urut": 38, "nama": "SUMINTO", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 39, "no_urut": 39, "nama": "FAHRIZAL", "alamat": "GG.Murai", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 40, "no_urut": 40, "nama": "SUPRIYADI", "alamat": "GG.Murai", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 41, "no_urut": 41, "nama": "M.IHSAN", "alamat": "GG.Murai", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 42, "no_urut": 42, "nama": "MARSIADI", "alamat": "GG.Rajawali", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 43, "no_urut": 43, "nama": "IRWAN", "alamat": "GG.Rajawali", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 44, "no_urut": 44, "nama": "H.HALIS", "alamat": "GG.Rajawali", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 45, "no_urut": 45, "nama": "EKO AGUS", "alamat": "GG.Rajawali", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 46, "no_urut": 46, "nama": "ABDUL AZIS", "alamat": "GG.Rajawali", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 47, "no_urut": 47, "nama": "FREDY SAERANG", "alamat": "GG.Rajawali", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 48, "no_urut": 48, "nama": "MANURUNG", "alamat": "GG.Rajawali", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 49, "no_urut": 49, "nama": "HERU T", "alamat": "GG.Rajawali", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 50, "no_urut": 50, "nama": "HB.ABRURAHMAN", "alamat": "GG.Rajawali", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 51, "no_urut": 51, "nama": "SOPIAN", "alamat": "GG.Rajawali", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 52, "no_urut": 52, "nama": "CIPTONO", "alamat": "GG.Rajawali", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 53, "no_urut": 53, "nama": "M.TAUFIK", "alamat": "GG.Rajawali", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 54, "no_urut": 54, "nama": "DJAY RAMPAI", "alamat": "GG.Rajawali", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 55, "no_urut": 55, "nama": "JUNAIDI", "alamat": "GG.Rajawali", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 56, "no_urut": 56, "nama": "HAMBALI", "alamat": "GG.Rajawali", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 57, "no_urut": 57, "nama": "HARDIANSYAH", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 58, "no_urut": 58, "nama": "HADI", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 59, "no_urut": 59, "nama": "HUSIN", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 60, "no_urut": 60, "nama": "HIKMAWANSYAH", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 61, "no_urut": 61, "nama": "SUJARWO", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 62, "no_urut": 62, "nama": "SARJONO", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 63, "no_urut": 63, "nama": "H.SYAMSUDIN", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 64, "no_urut": 64, "nama": "DARIYATMO", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 65, "no_urut": 65, "nama": "ZAENAL A", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 66, "no_urut": 66, "nama": "R.ABDULLAH", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 67, "no_urut": 67, "nama": "H.UDIN", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 68, "no_urut": 68, "nama": "SUDIONO", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 69, "no_urut": 69, "nama": "M.YAZID", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 70, "no_urut": 70, "nama": "RUDI HARTONO", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 71, "no_urut": 71, "nama": "M.TAWAY", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 72, "no_urut": 72, "nama": "WAJI TRIO F", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 73, "no_urut": 73, "nama": "ABDUL HALIM", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 74, "no_urut": 74, "nama": "GUNAWAN", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 75, "no_urut": 75, "nama": "SARKIM", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 76, "no_urut": 76, "nama": "AMANG UDIN", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 77, "no_urut": 77, "nama": "MURYANTO", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 78, "no_urut": 78, "nama": "KARIMAN", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 79, "no_urut": 79, "nama": "FADIL W", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 80, "no_urut": 80, "nama": "SAM'ANI", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 81, "no_urut": 81, "nama": "PAIDI ARISTIK", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 82, "no_urut": 82, "nama": "PAIDE", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 83, "no_urut": 83, "nama": "FREDDY", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 84, "no_urut": 84, "nama": "AHMADI", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 85, "no_urut": 85, "nama": "BADRUS.S", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 86, "no_urut": 86, "nama": "WIWIN RAHMA", "alamat": "Komp.Meranti", "kode_golongan": "4120", "kode_kecamatan": "4", "kode_kelurahan": "3", "rw": "5", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 5", "biaya_retribusi": 12500}, {"id": 87, "no_urut": 87, "nama": "RUSNAN", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 88, "no_urut": 88, "nama": "A.RUSMANTO", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 89, "no_urut": 89, "nama": "EL HUSNI", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 90, "no_urut": 90, "nama": "HERIARTO", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 91, "no_urut": 91, "nama": "YUDI", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 92, "no_urut": 92, "nama": "H.ULIS ( BULU TANGKIS)", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 93, "no_urut": 93, "nama": "ZULKARNAIN", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 94, "no_urut": 94, "nama": "NAZAMUDDIN", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 95, "no_urut": 95, "nama": "YANI KUSEN", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 96, "no_urut": 96, "nama": "MELAN", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 97, "no_urut": 97, "nama": "AGUS EDI CAHYONO", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 98, "no_urut": 98, "nama": "ELSA", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 99, "no_urut": 99, "nama": "EFENDI SARDJO", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 100, "no_urut": 100, "nama": "MUDJI PRISWANTO", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 101, "no_urut": 101, "nama": "YOHANA-BUDI", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 102, "no_urut": 102, "nama": "AHMAD F (KONTRAK)", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 103, "no_urut": 103, "nama": "Drh. IRWAN", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 104, "no_urut": 104, "nama": "AMOS ANDI RISA", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 105, "no_urut": 105, "nama": "MUTTAQIN", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 106, "no_urut": 106, "nama": "EDI WAHONO", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 107, "no_urut": 107, "nama": "H. ARDIANSYAH", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 108, "no_urut": 108, "nama": "IBNU ALI WARDANA", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 109, "no_urut": 109, "nama": "R.GUNAWAN", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 110, "no_urut": 110, "nama": "HERI SISWANTO", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 111, "no_urut": 111, "nama": "P.SULIS (KONTRAK)", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 112, "no_urut": 112, "nama": "ALBERT", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 113, "no_urut": 113, "nama": "MAULANA", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 114, "no_urut": 114, "nama": "SUBIYANTO", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 115, "no_urut": 115, "nama": "SITI RAFIAH", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 116, "no_urut": 116, "nama": "BERENDI PASARIBU", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 117, "no_urut": 117, "nama": "FAJRI", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 118, "no_urut": 118, "nama": "SIGIT (LES PRIVAT)", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 119, "no_urut": 119, "nama": "RINA (SALON)", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 120, "no_urut": 120, "nama": "M. LUKMAN HAKIM", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 121, "no_urut": 121, "nama": "AUDI (KONTAK)", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 122, "no_urut": 122, "nama": "BARBER SHOP", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 123, "no_urut": 123, "nama": "TOKO SAYUR", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 124, "no_urut": 124, "nama": "Hj. SARMIAH", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 125, "no_urut": 125, "nama": "SYAHARUDIN", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 126, "no_urut": 126, "nama": "P.SIAGIAN", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 127, "no_urut": 127, "nama": "TAUFIK RACHMAN", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 128, "no_urut": 128, "nama": "AGUS CAHYO", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 129, "no_urut": 129, "nama": "IBNU ANSHARI", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 130, "no_urut": 130, "nama": "WIYONO", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 131, "no_urut": 131, "nama": "MAHAD MANSARI", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 132, "no_urut": 132, "nama": "FATANAH", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 133, "no_urut": 133, "nama": "WAWAN", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 134, "no_urut": 134, "nama": "SAYUTI", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 135, "no_urut": 135, "nama": "ZAINUDDIN", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 136, "no_urut": 136, "nama": "RIZAL", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 137, "no_urut": 137, "nama": "APRIDA YUDIANOR", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 138, "no_urut": 138, "nama": "FATHURRAHMAN", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 139, "no_urut": 139, "nama": "H. SOEGIANOR", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 140, "no_urut": 140, "nama": "BAHRUL ILMI", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 141, "no_urut": 141, "nama": "MARYAM", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 142, "no_urut": 142, "nama": "Hj. SAUDAH", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 143, "no_urut": 143, "nama": "H.A.AMINULLAH", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 144, "no_urut": 144, "nama": "DIDIT GUNAWAN", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 145, "no_urut": 145, "nama": "YULFARIA", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 146, "no_urut": 146, "nama": "M. ZUHDI", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 147, "no_urut": 147, "nama": "AGUS PURWANTO", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 148, "no_urut": 148, "nama": "CATUR WIDODO", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 149, "no_urut": 149, "nama": "MURSAN", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 150, "no_urut": 150, "nama": "MAHYUDIN", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 151, "no_urut": 151, "nama": "SUHARMAJI", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 152, "no_urut": 152, "nama": "MUHAMMAD AFIF", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 153, "no_urut": 153, "nama": "PRISTON PANGARIBUAN", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 154, "no_urut": 154, "nama": "JUWONO", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 155, "no_urut": 155, "nama": "EDWIN", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 156, "no_urut": 156, "nama": "ERWIN", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 157, "no_urut": 157, "nama": "ELSA FARIDA", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 158, "no_urut": 158, "nama": "SUBANDI", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 159, "no_urut": 159, "nama": "TEGUH", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 160, "no_urut": 160, "nama": "YUYUN INDHARTO", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 161, "no_urut": 161, "nama": "MAIDI", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 162, "no_urut": 162, "nama": "ANDRI KURNIAWAN", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 163, "no_urut": 163, "nama": "SUTRISNO", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 164, "no_urut": 164, "nama": "AHMAD", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 165, "no_urut": 165, "nama": "ISMAIL", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 166, "no_urut": 166, "nama": "ERLIN", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 167, "no_urut": 167, "nama": "YANUAR FITRI", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 168, "no_urut": 168, "nama": "NORDI", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 169, "no_urut": 169, "nama": "GATOT.S", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 170, "no_urut": 170, "nama": "SIGIT BAYU", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 171, "no_urut": 171, "nama": "MUHAMMAD IQBAL", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 172, "no_urut": 172, "nama": "SELLAMITHA", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 173, "no_urut": 173, "nama": "ABDURRAHMAN", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 174, "no_urut": 174, "nama": "SETIO", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 175, "no_urut": 175, "nama": "HASYIM", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 176, "no_urut": 176, "nama": "SUJARWO", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 177, "no_urut": 177, "nama": "DODI", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 178, "no_urut": 178, "nama": "H. WAHYUDIN", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 179, "no_urut": 179, "nama": "ANDRI YUSLIVAR", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 180, "no_urut": 180, "nama": "MUSTIKA 3", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 181, "no_urut": 181, "nama": "MUSTIKA 4", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 182, "no_urut": 182, "nama": "MUSTIKA 5", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 183, "no_urut": 183, "nama": "MUSTIKA 6", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 184, "no_urut": 184, "nama": "MUSTIKA 7 - KARANG So", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 185, "no_urut": 185, "nama": "MUATIKA 8", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 186, "no_urut": 186, "nama": "MUSTIKA 9", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 187, "no_urut": 187, "nama": "MUSTIKA 11", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 188, "no_urut": 188, "nama": "MUSTIKA 12", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 189, "no_urut": 189, "nama": "MUSTIKA 1", "alamat": "Komp.Mutika Graha Asri", "kode_golongan": "4160", "kode_kecamatan": "2", "kode_kelurahan": "2", "rw": "1", "rt": "11", "no_rumah": "", "jenis_retribusi": "Rumah Tangga RT 1", "biaya_retribusi": 2500}, {"id": 190, "no_urut": 190, "nama": "PRIMAFOOD INTERNASIONAL PT", "alamat": "Jl.BGB No. 1A", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 191, "no_urut": 191, "nama": "SUMBER MAKMUR PT", "alamat": "Jl.BGB No.1B", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 192, "no_urut": 192, "nama": "SUMBER MAKMUR PT", "alamat": "Jl.BGB No.1C", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 193, "no_urut": 193, "nama": "PERKASA ABADI SENTOSA CV", "alamat": "Jl.BGB No.1D", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 194, "no_urut": 194, "nama": "RAZAR BINTANG RAYA PRAKARSA PT", "alamat": "Jl.BGB No.1E", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 195, "no_urut": 195, "nama": "TOTAL SARANA MANDIRI PT", "alamat": "Jl.BGB No.1F", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 196, "no_urut": 196, "nama": "SAMA AGRO JAYA PT", "alamat": "Jl.BGB No.1G", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 197, "no_urut": 197, "nama": "MALINDO KARYA LESTARI PT", "alamat": "Jl.BGB No.1H", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 198, "no_urut": 198, "nama": "BUDI LUHUR SENTOSA CV", "alamat": "Jl.BGB No. 1J", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 199, "no_urut": 199, "nama": "INKHA SINAR BARITO PT", "alamat": "Jl.BGB No. 2A", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 200, "no_urut": 200, "nama": "SINAR GENERAL INDUSTRIES PT", "alamat": "Jl.BGB No. 2B", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 201, "no_urut": 201, "nama": "SUMBER SEHAT MAKMUR PT", "alamat": "Jl.BGB No. 3A", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 202, "no_urut": 202, "nama": "SEFAS PELINDO TAMA PT", "alamat": "Jl.BGB No. 3B", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 203, "no_urut": 203, "nama": "MITRA USAHA SUKSES SEJAHTERA PT", "alamat": "Jl.BGB No. 3D", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 204, "no_urut": 204, "nama": "EXPRESS JAYA GRUP CV", "alamat": "RUKO", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 205, "no_urut": 205, "nama": "MOSSINDO SOLARIS NUSANTARA PT", "alamat": "Jl. BGR No. 6B", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 206, "no_urut": 206, "nama": "KREASI PERDANA INDONESIA PT", "alamat": "Jl. BGR No. 6C", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 207, "no_urut": 207, "nama": "LESTARI MAJU MOTOR PT", "alamat": "Jl. BGR No. 6D", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 208, "no_urut": 208, "nama": "HINO MOTOR SALES INDONESIA PT", "alamat": "Jl. BGR No. 6E", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 209, "no_urut": 209, "nama": "TANINDO INTERTRACO", "alamat": "Jl. BGR No. 6F", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 210, "no_urut": 210, "nama": "CCIC PT./YEYEN", "alamat": "Jl. BGR No. 6H", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 211, "no_urut": 211, "nama": "SARI KRESNA KIMIA PT", "alamat": "Jl. BGB No. 8A", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 212, "no_urut": 212, "nama": "PANCA AGRO NIAGA LESTARI PT", "alamat": "Jl. BGB No. 8B", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 213, "no_urut": 213, "nama": "CAHAYA ABADI BANUA SUKSES PT", "alamat": "Jl. BGB No. 8", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 214, "no_urut": 214, "nama": "SALSABILLA UD", "alamat": "Jl. BGB No. 5", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 215, "no_urut": 215, "nama": "INCOMIDO MURNI SEJAHTERA PT", "alamat": "Jl. BGB No. DS 5", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 216, "no_urut": 216, "nama": "BPK.HERYANTO", "alamat": "Jl. BGB III No. 135", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 217, "no_urut": 217, "nama": "UTAMA LESTARI PT", "alamat": "Jl. BGB 111 No. 123", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 218, "no_urut": 218, "nama": "EKA JAYA CV", "alamat": "Jl. BG 111 No. 142-3", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 219, "no_urut": 219, "nama": "UD.BANJAR MAS UD", "alamat": "Jl. BG Raya No.15", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 220, "no_urut": 220, "nama": "ASTAN KARYA TEKNIK PT", "alamat": "Jl. BG III No.99", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 221, "no_urut": 221, "nama": "ASTAN JAYA CV", "alamat": "Jl. BGB No. 7", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 222, "no_urut": 222, "nama": "BETON JAYA MAKMUR PT", "alamat": "Jl. BGB No. 11", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 223, "no_urut": 223, "nama": "ASIA SURYA PRIMA KENCANA PT", "alamat": "Jl. BG III No.DS 8", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 224, "no_urut": 224, "nama": "ANUGRAH INTI KIMIA PT./HARTONO", "alamat": "Jl. BGB IV No. 176", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 225, "no_urut": 225, "nama": "PENDAWA LIMA CV", "alamat": "Jl. BGB IV No. 190", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 226, "no_urut": 226, "nama": "OMEGA UD", "alamat": "Jl. BG IV No. 200", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 227, "no_urut": 227, "nama": "BPK.AHIM", "alamat": "Jl. BG IV No. 203", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 228, "no_urut": 228, "nama": "EDY SUCIPTO", "alamat": "Jl. BG IV No. 206", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 229, "no_urut": 229, "nama": "HARINDO LOGAM CV", "alamat": "Jl. BG IV No. 197", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 230, "no_urut": 230, "nama": "COCOLA UD", "alamat": "Jl. BG IV No. 167", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 231, "no_urut": 231, "nama": "KARYA NATA BORNEO PT", "alamat": "Jl. BG IV No. 157", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 232, "no_urut": 232, "nama": "VERDANCO INDONESIA PT", "alamat": "Jl. BG IV No. 185", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 233, "no_urut": 233, "nama": "LIANG ANGGANG GEMILANG PT", "alamat": "Jl. BGB I No. 211", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 234, "no_urut": 234, "nama": "BPK.JUNUS SURYAGIRI", "alamat": "Jl. BGB I No. 214", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 235, "no_urut": 235, "nama": "EDWIN", "alamat": "Jl. BGB I No. 217", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 236, "no_urut": 236, "nama": "SINAR BINTANG ALBAR PT", "alamat": "Jl. BGB I No. 221", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 237, "no_urut": 237, "nama": "INDO GRIYA LESTARI PT", "alamat": "Jl. BGB I No. 228", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 238, "no_urut": 238, "nama": "PUTERA TEKNIK CV", "alamat": "Jl. BGB 1 No. 236", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 239, "no_urut": 239, "nama": "BPK.IMAN/", "alamat": "Jl. BGB No. 14", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 240, "no_urut": 240, "nama": "MEGA KIMIA MURNI CV", "alamat": "Jl. BGB No. 24", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}, {"id": 241, "no_urut": 241, "nama": "PT.MULTITECH", "alamat": "Jl. BGB No. 27-29", "kode_golongan": "", "kode_kecamatan": "", "kode_kelurahan": "", "rw": "", "rt": "", "no_rumah": "", "jenis_retribusi": "", "biaya_retribusi": 0}];
+const SEED_SETTINGS = {
+  pemerintah: "PEMERINTAH KOTA BANJARBARU",
+  dinas: "DINAS LINGKUNGAN HIDUP",
+  alamat: "Jl. Soekarno Hatta / Trikora No : 8 Banjarbaru Telp/Fax(0511) 4770178",
+  kepala_dinas: "SIRAJONI, AP, MM",
+  nip_kepala_dinas: "19750610 199501 1 001",
+  bendahara_default: "KASPUL"
+};
+
+function terbilang(n) {
+  let num = parseInt(Math.round(Number(n) || 0), 10);
+  if (num === 0) return "Nol Rupiah";
+  if (num < 0) return "Minus " + terbilang(Math.abs(num));
+  const satuan = ["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam", "Tujuh", "Delapan", "Sembilan", "Sepuluh", "Sebelas"];
+  function conv(x) {
+    if (x < 12) return satuan[x];
+    if (x < 20) return conv(x - 10) + " Belas";
+    if (x < 100) return conv(Math.floor(x / 10)) + " Puluh" + (x % 10 ? " " + conv(x % 10) : "");
+    if (x < 200) return "Seratus" + (x - 100 ? " " + conv(x - 100) : "");
+    if (x < 1000) return conv(Math.floor(x / 100)) + " Ratus" + (x % 100 ? " " + conv(x % 100) : "");
+    if (x < 2000) return "Seribu" + (x - 1000 ? " " + conv(x - 1000) : "");
+    if (x < 1000000) return conv(Math.floor(x / 1000)) + " Ribu" + (x % 1000 ? " " + conv(x % 1000) : "");
+    if (x < 1000000000) return conv(Math.floor(x / 1000000)) + " Juta" + (x % 1000000 ? " " + conv(x % 1000000) : "");
+    if (x < 1000000000000) return conv(Math.floor(x / 1000000000)) + " Miliar" + (x % 1000000000 ? " " + conv(x % 1000000000) : "");
+    return conv(Math.floor(x / 1000000000000)) + " Triliun" + (x % 1000000000000 ? " " + conv(x % 1000000000000) : "");
+  }
+  return conv(num).replace(/\s+/g, " ").trim() + " Rupiah";
+}
+
+function formatRp(val) {
+  const num = parseInt(Math.round(Number(val) || 0), 10);
+  return "Rp " + num.toLocaleString("id-ID");
+}
+
+function esc(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function defaultState() {
+  return {
+    tarif: JSON.parse(JSON.stringify(SEED_TARIF)),
+    wajib: JSON.parse(JSON.stringify(SEED_WAJIB)),
+    skrd: [{
+      id: 1,
+      no_skrd: "SKRD-2022-0001",
+      no_urut: 1,
+      nama: "EO B.Pro / Pa Rony",
+      jenis_objek: "Pembersihan Acara Lapangan Murjani",
+      biaya_pokok: 4000000,
+      tanggal_skrd: "2022-09-26",
+      tahun: 2022,
+      terbilang: terbilang(4000000),
+      status: "Lunas"
+    }],
+    pembayaran: [{
+      id: 1,
+      no_bukti: "BKT-2022-0001",
+      skrd_id: 1,
+      no_urut: 1,
+      nama_pembayar: "EO B.Pro / Pa Rony",
+      jenis_retribusi: "Pembersihan Acara Lapangan Murjani",
+      nama_penerima: "KASPUL",
+      tanggal_bayar: "2022-09-26",
+      lama_jatuh_tempo_bulan: 0,
+      biaya_pokok: 4000000,
+      denda_2_persen: 0,
+      total_bayar: 4000000,
+      terbilang: terbilang(4000000)
+    }],
+    settings: JSON.parse(JSON.stringify(SEED_SETTINGS)),
+    pendataanDraft: []
+  };
+}
+
+let state = defaultState();
+try {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    const parsed = JSON.parse(saved);
+    if (parsed && Array.isArray(parsed.wajib) && Array.isArray(parsed.tarif)) {
+      state = Object.assign(defaultState(), parsed);
+    }
+  }
+} catch (e) {}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {}
+}
+
+let toastTimer = null;
+function showToast(msg, isError = false) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = "fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg shadow-lg text-xs font-semibold text-white " + (isError ? "bg-rose-700" : "bg-emerald-800");
+  el.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add("hidden"), 2800);
+}
+
+let confirmCallback = null;
+function askConfirm(msg, onYes) {
+  document.getElementById("confirm-msg").textContent = msg;
+  confirmCallback = onYes;
+  document.getElementById("confirm-modal").classList.remove("hidden");
+  document.getElementById("confirm-modal").classList.add("flex");
+}
+document.getElementById("btn-confirm-no").addEventListener("click", () => {
+  document.getElementById("confirm-modal").classList.add("hidden");
+  document.getElementById("confirm-modal").classList.remove("flex");
+  confirmCallback = null;
+});
+document.getElementById("btn-confirm-yes").addEventListener("click", () => {
+  document.getElementById("confirm-modal").classList.add("hidden");
+  document.getElementById("confirm-modal").classList.remove("flex");
+  if (confirmCallback) confirmCallback();
+  confirmCallback = null;
+});
+
+function switchTab(tabName) {
+  document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+  document.getElementById("tab-" + tabName).classList.remove("hidden");
+  document.querySelectorAll(".tab-btn").forEach(b => {
+    const active = b.dataset.tab === tabName;
+    b.className = "tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold " +
+      (active ? "bg-emerald-700 text-white" : "bg-white text-slate-700 hover:bg-slate-100 border border-slate-200");
+  });
+}
+
+document.getElementById("nav-tabs").addEventListener("click", (e) => {
+  const btn = e.target.closest(".tab-btn");
+  if (btn) switchTab(btn.dataset.tab);
+});
+
+function renderStats() {
+  document.getElementById("hdr-instansi").textContent = `${state.settings.pemerintah} — ${state.settings.dinas}`;
+  document.getElementById("stat-wajib").textContent = state.wajib.length.toLocaleString("id-ID");
+  const potensi = state.wajib.reduce((s, w) => s + (Number(w.biaya_retribusi) || 0), 0);
+  document.getElementById("stat-potensi").textContent = formatRp(potensi);
+  document.getElementById("stat-skrd").textContent = state.skrd.length.toLocaleString("id-ID");
+  const totalPay = state.pembayaran.reduce((s, p) => s + (Number(p.total_bayar) || 0), 0);
+  document.getElementById("stat-penerimaan").textContent = formatRp(totalPay);
+}
+
+function renderTarifOptions() {
+  const opts = `<option value="">-- Pilih Kode Golongan --</option>` +
+    state.tarif.slice().sort((a, b) => a.kode.localeCompare(b.kode))
+      .map(t => `<option value="${esc(t.kode)}">${esc(t.kode)} - ${esc(t.jenis)} (${formatRp(t.biaya)})</option>`).join("");
+  document.getElementById("w-kode").innerHTML = opts;
+  document.getElementById("p-kode").innerHTML = opts;
+
+  const tbodyT = document.getElementById("tbody-tarif");
+  tbodyT.innerHTML = state.tarif.slice().sort((a, b) => a.kode.localeCompare(b.kode)).map(t => `
+    <tr class="hover:bg-slate-50">
+      <td class="px-3 py-2 text-center font-mono font-semibold">${esc(t.kode)}</td>
+      <td class="px-3 py-2">${esc(t.jenis)}</td>
+      <td class="px-3 py-2 text-right font-medium">${formatRp(t.biaya)}</td>
+      <td class="px-3 py-2 text-center">
+        <button type="button" data-pick-tarif="${esc(t.kode)}" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700">Edit</button>
+      </td>
+    </tr>
+  `).join("");
+}
+
+function renderWajibTable() {
+  const q = document.getElementById("search-wajib").value.trim().toLowerCase();
+  const filtered = state.wajib.filter(w =>
+    !q ||
+    w.nama.toLowerCase().includes(q) ||
+    w.alamat.toLowerCase().includes(q) ||
+    w.jenis_retribusi.toLowerCase().includes(q) ||
+    w.kode_golongan.toLowerCase().includes(q)
+  ).sort((a, b) => a.no_urut - b.no_urut || a.id - b.id);
+
+  document.getElementById("wajib-count-badge").textContent = `Menampilkan ${filtered.length} data`;
+  const tbody = document.getElementById("tbody-wajib");
+  tbody.innerHTML = filtered.map(w => `
+    <tr class="hover:bg-emerald-50/50 cursor-pointer" data-select-wajib="${w.id}">
+      <td class="px-3 py-2 text-center font-medium">${w.no_urut}</td>
+      <td class="px-3 py-2 font-semibold text-slate-900">${esc(w.nama)}</td>
+      <td class="px-3 py-2 text-slate-600">${esc(w.alamat)}</td>
+      <td class="px-3 py-2 text-center font-mono">${esc(w.kode_golongan)}</td>
+      <td class="px-3 py-2">${esc(w.jenis_retribusi)}</td>
+      <td class="px-3 py-2 text-right font-semibold">${formatRp(w.biaya_retribusi)}</td>
+      <td class="px-3 py-2 text-center">
+        <button type="button" data-skrd-wajib="${w.id}" class="px-2 py-1 rounded bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold">SKRD</button>
+      </td>
+    </tr>
+  `).join("");
+}
+
+document.getElementById("search-wajib").addEventListener("input", renderWajibTable);
+
+document.getElementById("tbody-wajib").addEventListener("click", (e) => {
+  const skrdBtn = e.target.closest("[data-skrd-wajib]");
+  if (skrdBtn) {
+    const id = Number(skrdBtn.dataset.skrdWajib);
+    const w = state.wajib.find(x => x.id === id);
+    if (w) fillSkrdFromWajib(w);
+    return;
+  }
+  const row = e.target.closest("[data-select-wajib]");
+  if (row) {
+    const id = Number(row.dataset.selectWajib);
+    const w = state.wajib.find(x => x.id === id);
+    if (w) {
+      document.getElementById("w-id").value = w.id;
+      document.getElementById("w-no").value = w.no_urut;
+      document.getElementById("w-nama").value = w.nama;
+      document.getElementById("w-alamat").value = w.alamat;
+      document.getElementById("w-kode").value = w.kode_golongan;
+      document.getElementById("w-jenis").value = w.jenis_retribusi;
+      document.getElementById("w-biaya").value = w.biaya_retribusi;
+      document.getElementById("w-kec").value = w.kode_kecamatan;
+      document.getElementById("w-kel").value = w.kode_kelurahan;
+      document.getElementById("w-rw").value = w.rw;
+      document.getElementById("w-rt").value = w.rt;
+      document.getElementById("w-normh").value = w.no_rumah;
+    }
+  }
+});
+
+document.getElementById("w-kode").addEventListener("change", (e) => {
+  const t = state.tarif.find(x => x.kode === e.target.value);
+  if (t) {
+    document.getElementById("w-jenis").value = t.jenis;
+    document.getElementById("w-biaya").value = t.biaya;
+  } else {
+    document.getElementById("w-jenis").value = "";
+  }
+});
+
+function clearWajibForm() {
+  document.getElementById("w-id").value = "";
+  const maxNo = state.wajib.reduce((m, w) => Math.max(m, Number(w.no_urut) || 0), 0) + 1;
+  document.getElementById("w-no").value = maxNo;
+  ["w-nama", "w-alamat", "w-kode", "w-jenis", "w-biaya", "w-kec", "w-kel", "w-rw", "w-rt", "w-normh"].forEach(id => {
+    document.getElementById(id).value = "";
+  });
+}
+
+document.getElementById("btn-w-reset").addEventListener("click", clearWajibForm);
+
+function saveWajib(isNew) {
+  const nama = document.getElementById("w-nama").value.trim();
+  if (!nama) return showToast("Nama / Perusahaan wajib diisi.", true);
+  const idVal = Number(document.getElementById("w-id").value);
+  if (!isNew && !idVal) return showToast("Pilih data di tabel terlebih dahulu untuk di-update.", true);
+  const record = {
+    id: isNew ? (state.wajib.reduce((m, w) => Math.max(m, w.id), 0) + 1) : idVal,
+    no_urut: Number(document.getElementById("w-no").value) || (state.wajib.length + 1),
+    nama,
+    alamat: document.getElementById("w-alamat").value.trim(),
+    kode_golongan: document.getElementById("w-kode").value.trim(),
+    jenis_retribusi: document.getElementById("w-jenis").value.trim(),
+    biaya_retribusi: Number(document.getElementById("w-biaya").value) || 0,
+    kode_kecamatan: document.getElementById("w-kec").value.trim(),
+    kode_kelurahan: document.getElementById("w-kel").value.trim(),
+    rw: document.getElementById("w-rw").value.trim(),
+    rt: document.getElementById("w-rt").value.trim(),
+    no_rumah: document.getElementById("w-normh").value.trim(),
+  };
+  if (isNew) {
+    state.wajib.push(record);
+    showToast(`Data '${nama}' berhasil ditambahkan.`);
+  } else {
+    const idx = state.wajib.findIndex(x => x.id === idVal);
+    if (idx >= 0) state.wajib[idx] = record;
+    showToast(`Data '${nama}' berhasil diperbarui.`);
+  }
+  saveState();
+  refreshAll();
+}
+
+document.getElementById("btn-w-save-new").addEventListener("click", () => saveWajib(true));
+document.getElementById("btn-w-update").addEventListener("click", () => saveWajib(false));
+document.getElementById("btn-w-delete").addEventListener("click", () => {
+  const idVal = Number(document.getElementById("w-id").value);
+  if (!idVal) return showToast("Pilih baris yang ingin dihapus.", true);
+  askConfirm("Yakin ingin menghapus data wajib retribusi ini?", () => {
+    state.wajib = state.wajib.filter(x => x.id !== idVal);
+    saveState();
+    clearWajibForm();
+    refreshAll();
+    showToast("Data berhasil dihapus.");
+  });
+});
+
+document.getElementById("btn-w-to-skrd").addEventListener("click", () => {
+  const nama = document.getElementById("w-nama").value.trim();
+  if (!nama) return showToast("Pilih wajib retribusi terlebih dahulu.", true);
+  fillSkrdFromWajib({
+    no_urut: document.getElementById("w-no").value,
+    nama,
+    jenis_retribusi: document.getElementById("w-jenis").value || "Retribusi Pelayanan Persampahan/Kebersihan",
+    biaya_retribusi: document.getElementById("w-biaya").value || 0
+  });
+});
+
+document.getElementById("btn-export-csv").addEventListener("click", () => {
+  const headers = ["No Urut", "Nama/Perusahaan", "Alamat Lengkap", "Kode Golongan", "Kecamatan", "Kelurahan", "RW", "RT", "No Rumah", "Jenis Retribusi", "Biaya Retribusi"];
+  const rows = state.wajib.map(w => [w.no_urut, w.nama, w.alamat, w.kode_golongan, w.kode_kecamatan, w.kode_kelurahan, w.rw, w.rt, w.no_rumah, w.jenis_retribusi, w.biaya_retribusi]);
+  const csvContent = "\uFEFF" + [headers, ...rows].map(r => r.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "data_wajib_retribusi.csv";
+  a.click();
+});
+
+// TAB 2: PENDATAAN
+function renderPendataan() {
+  const tbody = document.getElementById("tbody-pendataan");
+  tbody.innerHTML = state.pendataanDraft.map((item, idx) => `
+    <tr>
+      <td class="px-3 py-2 text-center">${idx + 1}</td>
+      <td class="px-3 py-2 font-medium">${esc(item.nama)}</td>
+      <td class="px-3 py-2">${esc(item.alamat)}</td>
+      <td class="px-3 py-2 text-center">${esc(item.no_rumah)}</td>
+      <td class="px-3 py-2 text-center">${esc(item.rt)}</td>
+      <td class="px-3 py-2 text-center">${esc(item.rw)}</td>
+      <td class="px-3 py-2">${esc(item.jenis_retribusi)}</td>
+      <td class="px-3 py-2 text-right">${formatRp(item.biaya_retribusi)}</td>
+      <td class="px-3 py-2 text-center"><button type="button" data-del-p="${idx}" class="text-rose-600 hover:underline">Hapus</button></td>
+    </tr>
+  `).join("") || `<tr><td colspan="9" class="px-3 py-6 text-center text-slate-400">Belum ada baris pendataan. Tambahkan menggunakan form di atas.</td></tr>`;
+}
+
+document.getElementById("btn-p-add").addEventListener("click", () => {
+  const nama = document.getElementById("p-nama").value.trim();
+  if (!nama) return showToast("Nama / Perusahaan wajib diisi.", true);
+  const kode = document.getElementById("p-kode").value.trim();
+  const t = state.tarif.find(x => x.kode === kode);
+  state.pendataanDraft.push({
+    nama,
+    alamat: document.getElementById("p-alamat").value.trim(),
+    no_rumah: document.getElementById("p-normh").value.trim(),
+    rt: document.getElementById("p-rt").value.trim(),
+    rw: document.getElementById("p-rw").value.trim(),
+    kode_golongan: kode,
+    jenis_retribusi: t ? t.jenis : "",
+    biaya_retribusi: t ? t.biaya : 0
+  });
+  ["p-nama", "p-alamat", "p-normh", "p-rt", "p-rw"].forEach(id => document.getElementById(id).value = "");
+  saveState();
+  renderPendataan();
+});
+
+document.getElementById("tbody-pendataan").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-del-p]");
+  if (btn) {
+    state.pendataanDraft.splice(Number(btn.dataset.delP), 1);
+    saveState();
+    renderPendataan();
+  }
+});
+
+document.getElementById("btn-p-clear").addEventListener("click", () => {
+  state.pendataanDraft = [];
+  saveState();
+  renderPendataan();
+});
+
+document.getElementById("btn-p-commit").addEventListener("click", () => {
+  if (!state.pendataanDraft.length) return showToast("Daftar pendataan masih kosong.", true);
+  let nextNo = state.wajib.reduce((m, w) => Math.max(m, Number(w.no_urut) || 0), 0) + 1;
+  let nextId = state.wajib.reduce((m, w) => Math.max(m, w.id), 0) + 1;
+  state.pendataanDraft.forEach(item => {
+    state.wajib.push({
+      id: nextId++,
+      no_urut: nextNo++,
+      nama: item.nama,
+      alamat: item.alamat,
+      kode_golongan: item.kode_golongan,
+      kode_kecamatan: "",
+      kode_kelurahan: "",
+      rw: item.rw,
+      rt: item.rt,
+      no_rumah: item.no_rumah,
+      jenis_retribusi: item.jenis_retribusi,
+      biaya_retribusi: item.biaya_retribusi
+    });
+  });
+  const count = state.pendataanDraft.length;
+  state.pendataanDraft = [];
+  saveState();
+  refreshAll();
+  showToast(`${count} data wajib retribusi berhasil disimpan.`);
+});
+
+document.getElementById("btn-p-print").addEventListener("click", () => {
+  const s = state.settings;
+  const rows = Array.from({ length: Math.max(20, state.pendataanDraft.length) }, (_, i) => {
+    const it = state.pendataanDraft[i];
+    return `<tr>
+      <td style="border:1px solid #000;padding:4px;text-align:center">${i + 1}</td>
+      <td style="border:1px solid #000;padding:4px">${it ? esc(it.nama) : ""}</td>
+      <td style="border:1px solid #000;padding:4px">${it ? esc(it.alamat) : ""}</td>
+      <td style="border:1px solid #000;padding:4px;text-align:center">${it ? esc(it.no_rumah) : ""}</td>
+      <td style="border:1px solid #000;padding:4px;text-align:center">${it ? esc(it.rt) : ""}</td>
+      <td style="border:1px solid #000;padding:4px;text-align:center">${it ? esc(it.rw) : ""}</td>
+      <td style="border:1px solid #000;padding:4px">${it ? esc(it.jenis_retribusi) : ""}</td>
+      <td style="border:1px solid #000;padding:4px;text-align:right">${it ? formatRp(it.biaya_retribusi) : ""}</td>
+    </tr>`;
+  }).join("");
+  const petugas = esc(document.getElementById("p-petugas").value.trim() || "………………………………");
+  const nip = esc(document.getElementById("p-nip").value.trim());
+  openPrintModal("Formulir Pendaftaran & Pendataan Wajib Retribusi", `
+    <div style="font-family:Arial,sans-serif;font-size:11px">
+      <div style="text-align:center;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:12px">
+        <div style="font-weight:bold;font-size:13px">${esc(s.pemerintah)}</div>
+        <div style="font-weight:bold;font-size:15px">${esc(s.dinas)}</div>
+        <div>Alamat : ${esc(s.alamat)}</div>
+      </div>
+      <div style="text-align:center;font-weight:bold;font-size:12px;margin-bottom:10px">FORMULIR PENDAFTARAN DAN PENDATAAN WAJIB RETRIBUSI<br>PELAYANAN PERSAMPAHAN / KEBERSIHAN</div>
+      <table style="width:100%;border-collapse:collapse">
+        <thead><tr style="background:#f3f4f6">
+          <th style="border:1px solid #000;padding:4px">NO</th>
+          <th style="border:1px solid #000;padding:4px">NAMA / PERUSAHAAN</th>
+          <th style="border:1px solid #000;padding:4px">ALAMAT LENGKAP</th>
+          <th style="border:1px solid #000;padding:4px">NO</th>
+          <th style="border:1px solid #000;padding:4px">RT</th>
+          <th style="border:1px solid #000;padding:4px">RW</th>
+          <th style="border:1px solid #000;padding:4px">JENIS RETRIBUSI</th>
+          <th style="border:1px solid #000;padding:4px">BIAYA RETRIBUSI</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div style="margin-top:24px;float:right;width:220px;text-align:center">
+        PETUGAS PENDATA<br><br><br><br><u>${petugas}</u><br>NIP. ${nip}
+      </div>
+      <div style="clear:both"></div>
+    </div>
+  `);
+});
+
+// TAB 3: SKRD
+function fillSkrdFromWajib(w) {
+  document.getElementById("s-nourut").value = w.no_urut || "";
+  document.getElementById("s-nama").value = w.nama || "";
+  document.getElementById("s-jenis").value = w.jenis_retribusi || "Pelayanan Persampahan/Kebersihan";
+  document.getElementById("s-biaya").value = w.biaya_retribusi || 0;
+  document.getElementById("s-terbilang").value = terbilang(w.biaya_retribusi || 0);
+  switchTab("skrd");
+}
+
+document.getElementById("s-biaya").addEventListener("input", () => {
+  document.getElementById("s-terbilang").value = terbilang(document.getElementById("s-biaya").value);
+});
+
+document.getElementById("btn-s-lookup").addEventListener("click", () => {
+  const noU = Number(document.getElementById("s-nourut").value);
+  const w = state.wajib.find(x => Number(x.no_urut) === noU);
+  if (!w) return showToast(`Wajib retribusi No Urut ${noU} tidak ditemukan.`, true);
+  fillSkrdFromWajib(w);
+  showToast(`Data '${w.nama}' dimuat.`);
+});
+
+function renderSkrdTable() {
+  const tbody = document.getElementById("tbody-skrd");
+  tbody.innerHTML = state.skrd.slice().reverse().map(s => `
+    <tr class="hover:bg-slate-50">
+      <td class="px-3 py-2 font-mono font-semibold">${esc(s.no_skrd)}</td>
+      <td class="px-3 py-2">${esc(s.tanggal_skrd)}</td>
+      <td class="px-3 py-2 font-semibold">${esc(s.nama)}</td>
+      <td class="px-3 py-2">${esc(s.jenis_objek)}</td>
+      <td class="px-3 py-2 text-right font-medium">${formatRp(s.biaya_pokok)}</td>
+      <td class="px-3 py-2 text-center">
+        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${s.status === 'Lunas' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${esc(s.status)}</span>
+      </td>
+      <td class="px-3 py-2 text-center">
+        <button type="button" data-pick-skrd="${s.id}" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Pilih</button>
+      </td>
+    </tr>
+  `).join("");
+  if (!document.getElementById("s-noskrd").value) {
+    const yr = new Date().getFullYear();
+    document.getElementById("s-noskrd").value = `SKRD-${yr}-${String(state.skrd.length + 1).padStart(4, "0")}`;
+  }
+}
+
+let selectedSkrdId = null;
+document.getElementById("tbody-skrd").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-pick-skrd]");
+  if (!btn) return;
+  const s = state.skrd.find(x => x.id === Number(btn.dataset.pickSkrd));
+  if (!s) return;
+  selectedSkrdId = s.id;
+  document.getElementById("s-noskrd").value = s.no_skrd;
+  document.getElementById("s-nourut").value = s.no_urut || "";
+  document.getElementById("s-nama").value = s.nama;
+  document.getElementById("s-jenis").value = s.jenis_objek;
+  document.getElementById("s-biaya").value = s.biaya_pokok;
+  document.getElementById("s-tanggal").value = s.tanggal_skrd;
+  document.getElementById("s-terbilang").value = terbilang(s.biaya_pokok);
+});
+
+document.getElementById("btn-s-save").addEventListener("click", () => {
+  const nama = document.getElementById("s-nama").value.trim();
+  const jenis = document.getElementById("s-jenis").value.trim();
+  if (!nama || !jenis) return showToast("Nama dan Jenis Objek Retribusi wajib diisi.", true);
+  const biaya = Number(document.getElementById("s-biaya").value) || 0;
+  const tgl = document.getElementById("s-tanggal").value || new Date().toISOString().slice(0, 10);
+  const yr = Number(tgl.slice(0, 4)) || new Date().getFullYear();
+  const noSkrd = document.getElementById("s-noskrd").value.trim() || `SKRD-${yr}-${String(state.skrd.length + 1).padStart(4, "0")}`;
+  const newId = state.skrd.reduce((m, x) => Math.max(m, x.id), 0) + 1;
+  state.skrd.push({
+    id: newId,
+    no_skrd: noSkrd,
+    no_urut: Number(document.getElementById("s-nourut").value) || null,
+    nama,
+    jenis_objek: jenis,
+    biaya_pokok: biaya,
+    tanggal_skrd: tgl,
+    tahun: yr,
+    terbilang: terbilang(biaya),
+    status: "Belum Lunas"
+  });
+  selectedSkrdId = newId;
+  saveState();
+  refreshAll();
+  showToast(`SKRD ${noSkrd} berhasil disimpan.`);
+});
+
+document.getElementById("btn-s-print").addEventListener("click", () => {
+  const s = state.settings;
+  const nama = esc(document.getElementById("s-nama").value.trim());
+  const jenis = esc(document.getElementById("s-jenis").value.trim());
+  const biaya = Number(document.getElementById("s-biaya").value) || 0;
+  const tgl = esc(document.getElementById("s-tanggal").value);
+  const tahun = esc((tgl || "").slice(0, 4) || new Date().getFullYear());
+  const noSkrd = esc(document.getElementById("s-noskrd").value.trim());
+  openPrintModal(`SKRD — ${nama}`, `
+    <div style="font-family:Arial,sans-serif;font-size:12px;border:2px solid #000;padding:18px">
+      <div style="text-align:center;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:12px">
+        <div style="font-weight:bold;font-size:13px">${esc(s.pemerintah)}</div>
+        <div style="font-weight:bold;font-size:15px">${esc(s.dinas)}</div>
+        <div style="font-size:11px">Alamat : ${esc(s.alamat)}</div>
+      </div>
+      <div style="text-align:center;font-weight:bold;font-size:14px;margin:10px 0">SURAT KETETAPAN RETRIBUSI DAERAH (SKRD)<br>RETRIBUSI PELAYANAN PERSAMPAHAN DAN KEBERSIHAN</div>
+      <table style="width:100%;margin-top:8px">
+        <tr><td width="180">NOMOR SKRD</td><td width="10">:</td><td>${noSkrd}</td><td style="text-align:right"><b>TAHUN : ${tahun}</b></td></tr>
+        <tr><td>NAMA / PERUSAHAAN</td><td>:</td><td colspan="2"><b>${nama}</b></td></tr>
+        <tr><td>JENIS OBJEK RETRIBUSI</td><td>:</td><td colspan="2">${jenis}</td></tr>
+      </table>
+      <table style="width:100%;border-collapse:collapse;margin-top:10px">
+        <thead><tr style="background:#f3f4f6">
+          <th style="border:1px solid #000;padding:6px;width:40px">NO</th>
+          <th style="border:1px solid #000;padding:6px">URAIAN RETRIBUSI</th>
+          <th style="border:1px solid #000;padding:6px;width:160px">JUMLAH (Rp)</th>
+        </tr></thead>
+        <tbody>
+          <tr><td style="border:1px solid #000;padding:6px;text-align:center">1</td><td style="border:1px solid #000;padding:6px">RETRIBUSI PELAYANAN PERSAMPAHAN / KEBERSIHAN (${jenis})</td><td style="border:1px solid #000;padding:6px;text-align:right">${formatRp(biaya)}</td></tr>
+          <tr><th colspan="2" style="border:1px solid #000;padding:6px;text-align:right">TOTAL KETETAPAN</th><th style="border:1px solid #000;padding:6px;text-align:right">${formatRp(biaya)}</th></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:12px"><b>TERBILANG :</b> <i>${esc(terbilang(biaya))}</i></p>
+      <div style="display:flex;justify-content:space-between;margin-top:24px;gap:16px">
+        <div style="width:55%;font-size:10px;border:1px solid #000;padding:8px">
+          <b>PERHATIAN :</b><br>
+          APABILA SKRD INI TIDAK ATAU KURANG DIBAYAR DALAM WAKTU PALING LAMA 30 HARI SETELAH SKRD DITERIMA ATAU (JATUH TEMPO) DIKENAKAN SANKSI ADMINISTRASI BERUPA BUNGA SEBESAR 2% PER BULAN.
+        </div>
+        <div style="width:38%;text-align:center">
+          Banjarbaru, ${tgl}<br>Mengetahui,<br><b>KEPALA DINAS</b><br><br><br><br>
+          <u><b>${esc(s.kepala_dinas)}</b></u><br>NIP. ${esc(s.nip_kepala_dinas)}
+        </div>
+      </div>
+    </div>
+  `);
+});
+
+document.getElementById("btn-s-topay").addEventListener("click", () => {
+  document.getElementById("b-skrd-id").value = selectedSkrdId || "";
+  document.getElementById("b-nourut").value = document.getElementById("s-nourut").value;
+  document.getElementById("b-pembayar").value = document.getElementById("s-nama").value;
+  document.getElementById("b-jenis").value = document.getElementById("s-jenis").value;
+  document.getElementById("b-pokok").value = document.getElementById("s-biaya").value;
+  recalcPayment();
+  switchTab("pembayaran");
+});
+
+// TAB 4: PEMBAYARAN
+function recalcPayment() {
+  const pokok = Number(document.getElementById("b-pokok").value) || 0;
+  const bulan = Math.max(0, Number(document.getElementById("b-bulan").value) || 0);
+  const denda = Math.round(pokok * 0.02 * bulan);
+  const total = pokok + denda;
+  document.getElementById("b-denda").value = formatRp(denda);
+  document.getElementById("b-total").value = formatRp(total);
+  document.getElementById("b-terbilang").value = terbilang(total);
+}
+
+document.getElementById("b-pokok").addEventListener("input", recalcPayment);
+document.getElementById("b-bulan").addEventListener("input", recalcPayment);
+
+function renderPembayaranTable() {
+  const tbody = document.getElementById("tbody-pembayaran");
+  tbody.innerHTML = state.pembayaran.slice().reverse().map(p => `
+    <tr class="hover:bg-slate-50">
+      <td class="px-3 py-2 font-mono font-semibold">${esc(p.no_bukti)}</td>
+      <td class="px-3 py-2">${esc(p.tanggal_bayar)}</td>
+      <td class="px-3 py-2 font-semibold">${esc(p.nama_pembayar)}</td>
+      <td class="px-3 py-2">${esc(p.nama_penerima)}</td>
+      <td class="px-3 py-2 text-right">${formatRp(p.biaya_pokok)}</td>
+      <td class="px-3 py-2 text-right text-rose-700">${formatRp(p.denda_2_persen)}</td>
+      <td class="px-3 py-2 text-right font-bold text-emerald-800">${formatRp(p.total_bayar)}</td>
+      <td class="px-3 py-2 text-center"><button type="button" data-pick-pay="${p.id}" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Pilih</button></td>
+    </tr>
+  `).join("");
+  if (!document.getElementById("b-nobukti").value) {
+    const yr = new Date().getFullYear();
+    document.getElementById("b-nobukti").value = `BKT-${yr}-${String(state.pembayaran.length + 1).padStart(4, "0")}`;
+  }
+}
+
+document.getElementById("tbody-pembayaran").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-pick-pay]");
+  if (!btn) return;
+  const p = state.pembayaran.find(x => x.id === Number(btn.dataset.pickPay));
+  if (!p) return;
+  document.getElementById("b-nobukti").value = p.no_bukti;
+  document.getElementById("b-nourut").value = p.no_urut || "";
+  document.getElementById("b-pembayar").value = p.nama_pembayar;
+  document.getElementById("b-jenis").value = p.jenis_retribusi;
+  document.getElementById("b-penerima").value = p.nama_penerima;
+  document.getElementById("b-tanggal").value = p.tanggal_bayar;
+  document.getElementById("b-pokok").value = p.biaya_pokok;
+  document.getElementById("b-bulan").value = p.lama_jatuh_tempo_bulan;
+  recalcPayment();
+});
+
+document.getElementById("btn-b-save").addEventListener("click", () => {
+  const pembayar = document.getElementById("b-pembayar").value.trim();
+  const jenis = document.getElementById("b-jenis").value.trim();
+  const penerima = document.getElementById("b-penerima").value.trim();
+  if (!pembayar || !jenis || !penerima) return showToast("Nama Pembayar, Jenis Retribusi, dan Penerima wajib diisi.", true);
+  const pokok = Number(document.getElementById("b-pokok").value) || 0;
+  const bulan = Math.max(0, Number(document.getElementById("b-bulan").value) || 0);
+  const denda = Math.round(pokok * 0.02 * bulan);
+  const total = pokok + denda;
+  const tgl = document.getElementById("b-tanggal").value || new Date().toISOString().slice(0, 10);
+  const noBukti = document.getElementById("b-nobukti").value.trim() || `BKT-${new Date().getFullYear()}-${String(state.pembayaran.length + 1).padStart(4, "0")}`;
+  const skrdId = Number(document.getElementById("b-skrd-id").value) || null;
+
+  state.pembayaran.push({
+    id: state.pembayaran.reduce((m, x) => Math.max(m, x.id), 0) + 1,
+    no_bukti: noBukti,
+    skrd_id: skrdId,
+    no_urut: Number(document.getElementById("b-nourut").value) || null,
+    nama_pembayar: pembayar,
+    jenis_retribusi: jenis,
+    nama_penerima: penerima,
+    tanggal_bayar: tgl,
+    lama_jatuh_tempo_bulan: bulan,
+    biaya_pokok: pokok,
+    denda_2_persen: denda,
+    total_bayar: total,
+    terbilang: terbilang(total)
+  });
+  if (skrdId) {
+    const sk = state.skrd.find(x => x.id === skrdId);
+    if (sk) sk.status = "Lunas";
+  }
+  saveState();
+  refreshAll();
+  showToast(`Bukti Pembayaran ${noBukti} berhasil disimpan.`);
+});
+
+document.getElementById("btn-b-print").addEventListener("click", () => {
+  const s = state.settings;
+  const noBukti = esc(document.getElementById("b-nobukti").value.trim());
+  const tgl = esc(document.getElementById("b-tanggal").value);
+  const pembayar = esc(document.getElementById("b-pembayar").value.trim());
+  const jenis = esc(document.getElementById("b-jenis").value.trim());
+  const penerima = esc(document.getElementById("b-penerima").value.trim());
+  const pokok = Number(document.getElementById("b-pokok").value) || 0;
+  const bulan = Math.max(0, Number(document.getElementById("b-bulan").value) || 0);
+  const denda = Math.round(pokok * 0.02 * bulan);
+  const total = pokok + denda;
+  openPrintModal(`Tanda Bukti Pembayaran — ${pembayar}`, `
+    <div style="font-family:Arial,sans-serif;font-size:12px;border:2px solid #000;padding:18px">
+      <div style="text-align:center;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:12px">
+        <div style="font-weight:bold;font-size:13px">${esc(s.pemerintah)}</div>
+        <div style="font-weight:bold;font-size:15px">${esc(s.dinas)}</div>
+        <div style="font-size:11px">Alamat : ${esc(s.alamat)}</div>
+      </div>
+      <div style="text-align:center;font-weight:bold;font-size:13px;margin:10px 0 14px">TANDA BUKTI PEMBAYARAN RETRIBUSI PELAYANAN PERSAMPAHAN / KEBERSIHAN</div>
+      <table style="width:100%">
+        <tr><td width="220" style="padding:4px">NOMOR BUKTI</td><td width="10">:</td><td style="padding:4px">${noBukti}</td><td style="text-align:right;padding:4px"><b>TANGGAL : ${tgl}</b></td></tr>
+        <tr><td style="padding:4px">BENDAHARA PENERIMAAN</td><td>:</td><td colspan="2" style="padding:4px">${penerima}</td></tr>
+        <tr><td style="padding:4px">TELAH MENERIMA UANG SEBESAR</td><td>:</td><td colspan="2" style="padding:4px"><b><i>${esc(terbilang(total))}</i></b></td></tr>
+        <tr><td style="padding:4px">DARI NAMA</td><td>:</td><td colspan="2" style="padding:4px"><b>${pembayar}</b></td></tr>
+        <tr><td style="padding:4px">JENIS RETRIBUSI</td><td>:</td><td colspan="2" style="padding:4px">${jenis}</td></tr>
+        <tr><td style="padding:4px">RETRIBUSI POKOK</td><td>:</td><td colspan="2" style="padding:4px">${formatRp(pokok)}</td></tr>
+        <tr><td style="padding:4px">DENDA (${bulan} bulan × 2%)</td><td>:</td><td colspan="2" style="padding:4px">${formatRp(denda)}</td></tr>
+        <tr><td style="padding:4px"><b>JUMLAH RETRIBUSI DIBAYAR</b></td><td>:</td><td colspan="2" style="padding:4px"><b>${formatRp(total)}</b></td></tr>
+      </table>
+      <div style="display:flex;justify-content:space-between;margin-top:34px;text-align:center">
+        <div style="width:42%">Mengetahui,<br>BENDAHARA PENERIMA / PEMBANTU<br><br><br><br><u><b>${penerima}</b></u></div>
+        <div style="width:42%">Banjarbaru, ${tgl}<br>PEMBAYAR / PENYETOR<br><br><br><br><u><b>${pembayar}</b></u></div>
+      </div>
+    </div>
+  `);
+});
+
+// TAB 5: TARIF & PENGATURAN
+document.getElementById("tbody-tarif").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-pick-tarif]");
+  if (!btn) return;
+  const t = state.tarif.find(x => x.kode === btn.dataset.pickTarif);
+  if (t) {
+    document.getElementById("t-kode").value = t.kode;
+    document.getElementById("t-jenis").value = t.jenis;
+    document.getElementById("t-biaya").value = t.biaya;
+  }
+});
+
+document.getElementById("btn-t-save").addEventListener("click", () => {
+  const kode = document.getElementById("t-kode").value.trim();
+  const jenis = document.getElementById("t-jenis").value.trim();
+  const biaya = Number(document.getElementById("t-biaya").value) || 0;
+  if (!kode || !jenis) return showToast("Kode dan Jenis wajib diisi.", true);
+  const idx = state.tarif.findIndex(x => x.kode === kode);
+  if (idx >= 0) state.tarif[idx] = { kode, jenis, biaya };
+  else state.tarif.push({ kode, jenis, biaya });
+  saveState();
+  refreshAll();
+  showToast(`Tarif kode ${kode} tersimpan.`);
+});
+
+function loadSettingsUI() {
+  document.getElementById("set-pemerintah").value = state.settings.pemerintah;
+  document.getElementById("set-dinas").value = state.settings.dinas;
+  document.getElementById("set-alamat").value = state.settings.alamat;
+  document.getElementById("set-kadis").value = state.settings.kepala_dinas;
+  document.getElementById("set-nip").value = state.settings.nip_kepala_dinas;
+  document.getElementById("set-bendahara").value = state.settings.bendahara_default;
+  if (!document.getElementById("b-penerima").value) {
+    document.getElementById("b-penerima").value = state.settings.bendahara_default;
+  }
+}
+
+document.getElementById("btn-set-save").addEventListener("click", () => {
+  state.settings = {
+    pemerintah: document.getElementById("set-pemerintah").value.trim(),
+    dinas: document.getElementById("set-dinas").value.trim(),
+    alamat: document.getElementById("set-alamat").value.trim(),
+    kepala_dinas: document.getElementById("set-kadis").value.trim(),
+    nip_kepala_dinas: document.getElementById("set-nip").value.trim(),
+    bendahara_default: document.getElementById("set-bendahara").value.trim()
+  };
+  saveState();
+  refreshAll();
+  showToast("Pengaturan instansi berhasil disimpan.");
+});
+
+document.getElementById("btn-reset-all").addEventListener("click", () => {
+  askConfirm("Kembalikan seluruh data ke kondisi awal dari file Excel?", () => {
+    state = defaultState();
+    saveState();
+    clearWajibForm();
+    refreshAll();
+    showToast("Data berhasil dikembalikan ke kondisi awal.");
+  });
+});
+
+// BACKUP / RESTORE JSON
+document.getElementById("btn-export-json").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `backup_retribusi_${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+});
+
+document.getElementById("input-import-json").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (!parsed || !Array.isArray(parsed.wajib)) throw new Error("Format tidak valid");
+      state = Object.assign(defaultState(), parsed);
+      saveState();
+      refreshAll();
+      showToast("Data backup JSON berhasil dipulihkan.");
+    } catch (err) {
+      showToast("Gagal membaca file backup JSON.", true);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+
+// PRINT MODAL
+function openPrintModal(title, htmlBody) {
+  document.getElementById("print-modal-title").textContent = title;
+  document.getElementById("print-area").innerHTML = htmlBody;
+  document.getElementById("print-modal").classList.remove("hidden");
+  document.getElementById("print-modal").classList.add("flex");
+}
+document.getElementById("btn-close-print").addEventListener("click", () => {
+  document.getElementById("print-modal").classList.add("hidden");
+  document.getElementById("print-modal").classList.remove("flex");
+});
+document.getElementById("btn-do-print").addEventListener("click", () => window.print());
+
+function refreshAll() {
+  renderStats();
+  renderTarifOptions();
+  renderWajibTable();
+  renderPendataan();
+  renderSkrdTable();
+  renderPembayaranTable();
+  loadSettingsUI();
+}
+
+// AUTH & KEAMANAN
+const SESSION_KEY = "dlh_banjarbaru_session_v1";
+
+async function hashPassword(pw) {
+  try {
+    if (window.crypto && window.crypto.subtle) {
+      const buf = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(pw));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+  } catch (e) {}
+  let h = 2166136261;
+  for (let i = 0; i < pw.length; i++) {
+    h ^= pw.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return "fb_" + (h >>> 0).toString(16);
+}
+
+async function ensureDefaultUsers() {
+  if (!Array.isArray(state.users) || state.users.length === 0) {
+    state.users = [{ username: "admin", hash: await hashPassword("dlh2026") }];
+    saveState();
+  }
+}
+
+function getSessionUser() {
+  try {
+    return sessionStorage.getItem(SESSION_KEY) || "";
+  } catch (e) {
+    return "";
+  }
+}
+
+function setSessionUser(username) {
+  try {
+    if (username) sessionStorage.setItem(SESSION_KEY, username);
+    else sessionStorage.removeItem(SESSION_KEY);
+  } catch (e) {}
+}
+
+function renderAccountList() {
+  const wrap = document.getElementById("acc-list");
+  if (!wrap) return;
+  const cur = getSessionUser();
+  wrap.innerHTML = (state.users || []).map(u => `
+    <div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-slate-50 border border-slate-200">
+      <span class="font-mono font-semibold text-slate-700">${esc(u.username)} ${u.username === cur ? '<span class="text-emerald-700">(aktif)</span>' : ''}</span>
+      ${(state.users.length > 1 && u.username !== cur) ? `<button type="button" data-del-acc="${esc(u.username)}" class="text-rose-600 hover:underline font-semibold">Hapus</button>` : ''}
+    </div>
+  `).join("");
+}
+
+function applyAuthUI() {
+  const user = getSessionUser();
+  const loginScreen = document.getElementById("login-screen");
+  const appShell = document.getElementById("app-shell");
+  if (user) {
+    loginScreen.classList.add("hidden");
+    appShell.classList.remove("hidden");
+    appShell.classList.add("flex");
+    document.getElementById("lbl-current-user").textContent = "Petugas: " + user;
+    renderAccountList();
+  } else {
+    appShell.classList.add("hidden");
+    appShell.classList.remove("flex");
+    loginScreen.classList.remove("hidden");
+  }
+}
+
+document.getElementById("btn-toggle-pass").addEventListener("click", () => {
+  const inp = document.getElementById("login-pass");
+  const btn = document.getElementById("btn-toggle-pass");
+  if (inp.type === "password") {
+    inp.type = "text";
+    btn.textContent = "Sembunyi";
+  } else {
+    inp.type = "password";
+    btn.textContent = "Lihat";
+  }
+});
+
+document.getElementById("form-login").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  await ensureDefaultUsers();
+  const uname = document.getElementById("login-user").value.trim();
+  const pass = document.getElementById("login-pass").value;
+  const errEl = document.getElementById("login-error");
+  const h = await hashPassword(pass);
+  const found = (state.users || []).find(u => u.username === uname && u.hash === h);
+  if (!found) {
+    errEl.textContent = "Username atau password salah.";
+    errEl.classList.remove("hidden");
+    return;
+  }
+  errEl.classList.add("hidden");
+  document.getElementById("login-pass").value = "";
+  setSessionUser(found.username);
+  applyAuthUI();
+  showToast("Selamat datang, " + found.username + "!");
+});
+
+document.getElementById("btn-logout").addEventListener("click", () => {
+  askConfirm("Keluar dari sesi aplikasi?", () => {
+    setSessionUser("");
+    applyAuthUI();
+  });
+});
+
+document.getElementById("btn-acc-save").addEventListener("click", async () => {
+  const uname = document.getElementById("acc-user").value.trim();
+  const pass = document.getElementById("acc-pass").value;
+  if (!uname || pass.length < 4) {
+    return showToast("Username wajib diisi dan password minimal 4 karakter.", true);
+  }
+  const h = await hashPassword(pass);
+  state.users = state.users || [];
+  const idx = state.users.findIndex(u => u.username === uname);
+  if (idx >= 0) state.users[idx].hash = h;
+  else state.users.push({ username: uname, hash: h });
+  saveState();
+  document.getElementById("acc-user").value = "";
+  document.getElementById("acc-pass").value = "";
+  renderAccountList();
+  showToast(`Akun '${uname}' berhasil disimpan.`);
+});
+
+document.getElementById("acc-list").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-del-acc]");
+  if (!btn) return;
+  const targetUser = btn.dataset.delAcc;
+  askConfirm(`Hapus akun '${targetUser}'?`, () => {
+    state.users = (state.users || []).filter(u => u.username !== targetUser);
+    saveState();
+    renderAccountList();
+    showToast(`Akun '${targetUser}' dihapus.`);
+  });
+});
+
+// INIT
+const todayStr = new Date().toISOString().slice(0, 10);
+document.getElementById("s-tanggal").value = todayStr;
+document.getElementById("b-tanggal").value = todayStr;
+clearWajibForm();
+refreshAll();
+recalcPayment();
+ensureDefaultUsers().then(applyAuthUI);
+</script>
+</body>
+</html>
