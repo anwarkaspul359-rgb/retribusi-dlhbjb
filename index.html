@@ -108,6 +108,7 @@
       <button data-tab="skrd" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200">SKRD (Ketetapan)</button>
       <button data-tab="pembayaran" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200">Bukti Pembayaran</button>
       <button data-tab="rekapan" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200">Rekapan Per Bulan</button>
+      <button data-tab="akun" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200">Tambah Akun &amp; Log</button>
       <button data-tab="tarif" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200">Tarif &amp; Pengaturan</button>
     </div>
   </nav>
@@ -137,6 +138,7 @@
                 <th class="px-3 py-2.5 font-semibold text-center">Kode</th>
                 <th class="px-3 py-2.5 font-semibold">Jenis Retribusi</th>
                 <th class="px-3 py-2.5 font-semibold text-right">Biaya (Rp)</th>
+                <th class="px-3 py-2.5 font-semibold">Diubah Oleh</th>
                 <th class="px-3 py-2.5 font-semibold text-center">Aksi</th>
               </tr>
             </thead>
@@ -205,6 +207,7 @@
             <button type="button" id="btn-w-reset" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold border border-slate-300">Reset Form</button>
             <button type="button" id="btn-w-delete" class="px-3 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-semibold">Hapus Data</button>
           </div>
+          <div id="w-audit-info" class="text-[11px] text-slate-500 pt-1"></div>
           <button type="button" id="btn-w-to-skrd" class="w-full mt-2 px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold">Buat SKRD dari Data Terpilih →</button>
         </form>
       </div>
@@ -339,6 +342,7 @@
                 <th class="px-3 py-2">Jenis Objek</th>
                 <th class="px-3 py-2 text-right">Jumlah</th>
                 <th class="px-3 py-2 text-center">Status</th>
+                <th class="px-3 py-2">Dibuat / Dicetak Oleh</th>
                 <th class="px-3 py-2 text-center">Aksi</th>
               </tr>
             </thead>
@@ -445,6 +449,7 @@
                 <th class="px-3 py-2 text-right">Pokok</th>
                 <th class="px-3 py-2 text-right">Denda</th>
                 <th class="px-3 py-2 text-right">Total</th>
+                <th class="px-3 py-2">Diterima / Dicetak Oleh</th>
                 <th class="px-3 py-2 text-center">Aksi</th>
               </tr>
             </thead>
@@ -525,6 +530,80 @@
       </div>
     </section>
 
+    <!-- TAB TAMBAH AKUN & LOG AKTIVITAS -->
+    <section id="tab-akun" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-4 shadow-sm h-fit">
+        <h2 class="text-base font-bold text-emerald-900 mb-1">Tambah &amp; Kelola Akun Petugas</h2>
+        <p class="text-xs text-slate-500 mb-3">Setiap petugas dapat memiliki akun masing-masing agar perubahan data, penerimaan, dan pencetakan tercatat jelas.</p>
+        <div class="space-y-2.5 text-xs">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Username *</label>
+            <input id="acc-user" type="text" placeholder="mis. kaspul / budi" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Nama Lengkap Petugas *</label>
+            <input id="acc-fullname" type="text" placeholder="mis. Kaspul Anwar" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Jabatan / Peran</label>
+            <select id="acc-role" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white">
+              <option value="Admin">Admin</option>
+              <option value="Bendahara Penerima">Bendahara Penerima</option>
+              <option value="Operator SKRD">Operator SKRD</option>
+              <option value="Petugas Pendata">Petugas Pendata</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Password *</label>
+            <input id="acc-pass" type="password" placeholder="Minimal 4 karakter" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button type="button" id="btn-acc-save" class="flex-1 px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold">Simpan / Tambah Akun</button>
+            <button type="button" id="btn-acc-clear" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold border border-slate-300">Reset</button>
+          </div>
+        </div>
+
+        <hr class="my-4 border-slate-200" />
+        <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wide mb-2">Daftar Akun Terdaftar</h3>
+        <div id="acc-list" class="space-y-1.5 max-h-60 overflow-y-auto text-xs"></div>
+      </div>
+
+      <div class="lg:col-span-8 bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-emerald-900">Jejak Aktivitas Petugas (Audit Log)</h2>
+            <p class="text-xs text-slate-500">Menampilkan siapa yang mengubah data, menerima pembayaran, serta mencetak SKRD &amp; bukti bayar.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <select id="log-filter-user" class="px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white">
+              <option value="all">Semua Akun</option>
+            </select>
+            <select id="log-filter-type" class="px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white">
+              <option value="all">Semua Aktivitas</option>
+              <option value="DATA">Ubah Data Wajib</option>
+              <option value="SKRD">SKRD</option>
+              <option value="PEMBAYARAN">Terima Pembayaran</option>
+              <option value="CETAK">Cetak SKRD / Bukti</option>
+              <option value="AKUN">Akun &amp; Login</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto overflow-y-auto max-h-[500px] border border-slate-200 rounded-lg">
+          <table class="min-w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-700 sticky top-0">
+              <tr>
+                <th class="px-3 py-2 font-semibold">Waktu</th>
+                <th class="px-3 py-2 font-semibold">Akun Petugas</th>
+                <th class="px-3 py-2 font-semibold">Aktivitas</th>
+                <th class="px-3 py-2 font-semibold">Keterangan / Detail</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-logs" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <!-- TAB 5: TARIF & PENGATURAN -->
     <section id="tab-tarif" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
       <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
@@ -583,22 +662,7 @@
           </div>
         </div>
 
-        <hr class="my-5 border-slate-200" />
-        <h3 class="text-sm font-bold text-emerald-900 mb-2">Keamanan &amp; Akun Login</h3>
-        <div class="space-y-2.5 text-xs">
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block font-semibold text-slate-700 mb-1">Username</label>
-              <input id="acc-user" type="text" placeholder="admin / petugas1" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-700 mb-1">Password Baru</label>
-              <input id="acc-pass" type="password" placeholder="Minimal 4 karakter" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
-            </div>
-          </div>
-          <button type="button" id="btn-acc-save" class="px-4 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-semibold">Simpan / Tambah Akun</button>
-          <div id="acc-list" class="pt-2 space-y-1"></div>
-        </div>
+
       </div>
     </section>
 
@@ -716,7 +780,8 @@ function defaultState() {
       terbilang: terbilang(4000000)
     }],
     settings: JSON.parse(JSON.stringify(SEED_SETTINGS)),
-    pendataanDraft: []
+    pendataanDraft: [],
+    logs: []
   };
 }
 
@@ -831,6 +896,7 @@ function renderWajibTable() {
       <td class="px-3 py-2 text-center font-mono">${esc(w.kode_golongan)}</td>
       <td class="px-3 py-2">${esc(w.jenis_retribusi)}</td>
       <td class="px-3 py-2 text-right font-semibold">${formatRp(w.biaya_retribusi)}</td>
+      <td class="px-3 py-2 text-[11px] text-slate-600">${w.updated_by ? `<span class="font-semibold text-slate-800">${esc(w.updated_by)}</span><br><span class="text-[10px] text-slate-400">${esc(w.updated_at || '')}</span>` : '<span class="text-slate-400">Data Awal</span>'}</td>
       <td class="px-3 py-2 text-center">
         <button type="button" data-skrd-wajib="${w.id}" class="px-2 py-1 rounded bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold">SKRD</button>
       </td>
@@ -865,6 +931,7 @@ document.getElementById("tbody-wajib").addEventListener("click", (e) => {
       document.getElementById("w-rw").value = w.rw;
       document.getElementById("w-rt").value = w.rt;
       document.getElementById("w-normh").value = w.no_rumah;
+      document.getElementById("w-audit-info").textContent = w.updated_by ? `Terakhir diubah oleh ${w.updated_by} (${w.updated_at || '-'})` : "Sumber: Data Awal Excel";
     }
   }
 });
@@ -886,6 +953,7 @@ function clearWajibForm() {
   ["w-nama", "w-alamat", "w-kode", "w-jenis", "w-biaya", "w-kec", "w-kel", "w-rw", "w-rt", "w-normh"].forEach(id => {
     document.getElementById(id).value = "";
   });
+  document.getElementById("w-audit-info").textContent = "";
 }
 
 document.getElementById("btn-w-reset").addEventListener("click", clearWajibForm);
@@ -908,13 +976,17 @@ function saveWajib(isNew) {
     rw: document.getElementById("w-rw").value.trim(),
     rt: document.getElementById("w-rt").value.trim(),
     no_rumah: document.getElementById("w-normh").value.trim(),
+    updated_by: getActorLabel(),
+    updated_at: nowTimestamp(),
   };
   if (isNew) {
     state.wajib.push(record);
+    addLog("DATA", `Menambah wajib retribusi: ${nama} (${formatRp(record.biaya_retribusi)})`);
     showToast(`Data '${nama}' berhasil ditambahkan.`);
   } else {
     const idx = state.wajib.findIndex(x => x.id === idVal);
     if (idx >= 0) state.wajib[idx] = record;
+    addLog("DATA", `Mengubah data wajib retribusi: ${nama} (${formatRp(record.biaya_retribusi)})`);
     showToast(`Data '${nama}' berhasil diperbarui.`);
   }
   saveState();
@@ -927,7 +999,9 @@ document.getElementById("btn-w-delete").addEventListener("click", () => {
   const idVal = Number(document.getElementById("w-id").value);
   if (!idVal) return showToast("Pilih baris yang ingin dihapus.", true);
   askConfirm("Yakin ingin menghapus data wajib retribusi ini?", () => {
+    const delTarget = state.wajib.find(x => x.id === idVal);
     state.wajib = state.wajib.filter(x => x.id !== idVal);
+    addLog("DATA", `Menghapus wajib retribusi: ${delTarget ? delTarget.nama : idVal}`);
     saveState();
     clearWajibForm();
     refreshAll();
@@ -1027,9 +1101,12 @@ document.getElementById("btn-p-commit").addEventListener("click", () => {
       rt: item.rt,
       no_rumah: item.no_rumah,
       jenis_retribusi: item.jenis_retribusi,
-      biaya_retribusi: item.biaya_retribusi
+      biaya_retribusi: item.biaya_retribusi,
+      updated_by: getActorLabel(),
+      updated_at: nowTimestamp()
     });
   });
+  addLog("DATA", `Menyimpan ${state.pendataanDraft.length} data baru dari Formulir Pendataan`);
   const count = state.pendataanDraft.length;
   state.pendataanDraft = [];
   saveState();
@@ -1117,6 +1194,10 @@ function renderSkrdTable() {
       <td class="px-3 py-2 text-center">
         <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${s.status === 'Lunas' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${esc(s.status)}</span>
       </td>
+      <td class="px-3 py-2 text-[11px] text-slate-600">
+        <div>Buat: <span class="font-semibold text-slate-800">${esc(s.created_by || 'Data Awal')}</span></div>
+        ${s.printed_by ? `<div>Cetak: <span class="font-semibold text-sky-700">${esc(s.printed_by)}</span></div>` : ''}
+      </td>
       <td class="px-3 py-2 text-center">
         <button type="button" data-pick-skrd="${s.id}" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Pilih</button>
       </td>
@@ -1163,8 +1244,13 @@ document.getElementById("btn-s-save").addEventListener("click", () => {
     tanggal_skrd: tgl,
     tahun: yr,
     terbilang: terbilang(biaya),
-    status: "Belum Lunas"
+    status: "Belum Lunas",
+    created_by: getActorLabel(),
+    created_at: nowTimestamp(),
+    printed_by: "",
+    printed_at: ""
   });
+  addLog("SKRD", `Menerbitkan ${noSkrd} a.n. ${nama} (${formatRp(biaya)})`);
   selectedSkrdId = newId;
   saveState();
   refreshAll();
@@ -1179,40 +1265,87 @@ document.getElementById("btn-s-print").addEventListener("click", () => {
   const tgl = esc(document.getElementById("s-tanggal").value);
   const tahun = esc((tgl || "").slice(0, 4) || new Date().getFullYear());
   const noSkrd = esc(document.getElementById("s-noskrd").value.trim());
-  openPrintModal(`SKRD — ${nama}`, `
-    <div style="font-family:Arial,sans-serif;font-size:12px;border:2px solid #000;padding:18px">
-      <div style="text-align:center;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:12px">
-        <div style="font-weight:bold;font-size:13px">${esc(s.pemerintah)}</div>
-        <div style="font-weight:bold;font-size:15px">${esc(s.dinas)}</div>
+  const actor = getActorLabel();
+  const ts = nowTimestamp();
+
+  if (selectedSkrdId) {
+    const sk = state.skrd.find(x => x.id === selectedSkrdId);
+    if (sk) {
+      sk.printed_by = actor;
+      sk.printed_at = ts;
+      saveState();
+      renderSkrdTable();
+    }
+  }
+  addLog("CETAK", `Mencetak SKRD ${noSkrd || '-'} a.n. ${document.getElementById("s-nama").value.trim()} (${formatRp(biaya)})`);
+
+  openPrintModal(`SKRD (Format Resmi) — ${nama}`, `
+    <div style="font-family:'Times New Roman',Arial,sans-serif;font-size:12px;color:#000;border:2px solid #000;padding:14px">
+      <div style="text-align:center;border-bottom:3px double #000;padding-bottom:6px;margin-bottom:8px">
+        <div style="font-size:13px;font-weight:bold;letter-spacing:0.5px">${esc(s.pemerintah)}</div>
+        <div style="font-size:16px;font-weight:bold">${esc(s.dinas)}</div>
         <div style="font-size:11px">Alamat : ${esc(s.alamat)}</div>
       </div>
-      <div style="text-align:center;font-weight:bold;font-size:14px;margin:10px 0">SURAT KETETAPAN RETRIBUSI DAERAH (SKRD)<br>RETRIBUSI PELAYANAN PERSAMPAHAN DAN KEBERSIHAN</div>
-      <table style="width:100%;margin-top:8px">
-        <tr><td width="180">NOMOR SKRD</td><td width="10">:</td><td>${noSkrd}</td><td style="text-align:right"><b>TAHUN : ${tahun}</b></td></tr>
-        <tr><td>NAMA / PERUSAHAAN</td><td>:</td><td colspan="2"><b>${nama}</b></td></tr>
-        <tr><td>JENIS OBJEK RETRIBUSI</td><td>:</td><td colspan="2">${jenis}</td></tr>
+
+      <div style="text-align:center;margin:8px 0 10px">
+        <div style="font-size:14px;font-weight:bold;text-decoration:underline">SURAT KETETAPAN RETRIBUSI DAERAH (SKRD)</div>
+        <div style="font-size:12px;font-weight:bold;margin-top:2px">RETRIBUSI PELAYANAN PERSAMPAHAN DAN KEBERSIHAN</div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:bold;margin-bottom:4px">
+        <div>NO. SKRD : ${noSkrd}</div>
+        <div>TAHUN : ${tahun}</div>
+      </div>
+
+      <table style="width:100%;border-collapse:collapse;border:1.5px solid #000;font-size:11.5px">
+        <tr>
+          <td style="border:1px solid #000;padding:6px 8px;width:58%;vertical-align:top">
+            <table style="width:100%;border-collapse:collapse">
+              <tr>
+                <td style="width:155px;padding:3px 0;font-weight:bold">NAMA / PERUSAHAAN</td>
+                <td style="width:12px;padding:3px 0">:</td>
+                <td style="padding:3px 0;font-weight:bold">${nama}</td>
+              </tr>
+              <tr>
+                <td style="padding:3px 0;font-weight:bold">JENIS OBJEK RETRIBUSI</td>
+                <td style="padding:3px 0">:</td>
+                <td style="padding:3px 0">${jenis}</td>
+              </tr>
+            </table>
+          </td>
+          <td style="border:1px solid #000;padding:6px 8px;width:42%;vertical-align:top">
+            <div style="font-weight:bold;text-align:center;border-bottom:1px solid #000;padding-bottom:4px;margin-bottom:6px;font-size:11px">
+              RETRIBUSI PELAYANAN PERSAMPAHAN / KEBERSIHAN
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 4px;font-size:13px;font-weight:bold">
+              <span>JUMLAH :</span>
+              <span>${formatRp(biaya)}</span>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td colspan="2" style="border:1px solid #000;padding:7px 8px;background:#fafafa">
+            <strong>TERBILANG &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;:</strong> &nbsp; <em>${esc(terbilang(biaya))}</em>
+          </td>
+        </tr>
       </table>
-      <table style="width:100%;border-collapse:collapse;margin-top:10px">
-        <thead><tr style="background:#f3f4f6">
-          <th style="border:1px solid #000;padding:6px;width:40px">NO</th>
-          <th style="border:1px solid #000;padding:6px">URAIAN RETRIBUSI</th>
-          <th style="border:1px solid #000;padding:6px;width:160px">JUMLAH (Rp)</th>
-        </tr></thead>
-        <tbody>
-          <tr><td style="border:1px solid #000;padding:6px;text-align:center">1</td><td style="border:1px solid #000;padding:6px">RETRIBUSI PELAYANAN PERSAMPAHAN / KEBERSIHAN (${jenis})</td><td style="border:1px solid #000;padding:6px;text-align:right">${formatRp(biaya)}</td></tr>
-          <tr><th colspan="2" style="border:1px solid #000;padding:6px;text-align:right">TOTAL KETETAPAN</th><th style="border:1px solid #000;padding:6px;text-align:right">${formatRp(biaya)}</th></tr>
-        </tbody>
-      </table>
-      <p style="margin-top:12px"><b>TERBILANG :</b> <i>${esc(terbilang(biaya))}</i></p>
-      <div style="display:flex;justify-content:space-between;margin-top:24px;gap:16px">
-        <div style="width:55%;font-size:10px;border:1px solid #000;padding:8px">
-          <b>PERHATIAN :</b><br>
-          APABILA SKRD INI TIDAK ATAU KURANG DIBAYAR DALAM WAKTU PALING LAMA 30 HARI SETELAH SKRD DITERIMA ATAU (JATUH TEMPO) DIKENAKAN SANKSI ADMINISTRASI BERUPA BUNGA SEBESAR 2% PER BULAN.
+
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-top:14px;gap:16px">
+        <div style="width:56%;border:1px solid #000;padding:8px;font-size:10px;line-height:1.45">
+          <strong>PERHATIAN :</strong><br>
+          APABILA SKRD INI TIDAK ATAU KURANG DIBAYAR DALAM WAKTU PALING LAMA 30 HARI SETELAH SKRD DITERIMA ATAU (JATUH TEMPO) DIKENAKAN SANGKSI ADMINISTRASI BERUPA BUNGA SEBESAR 2% PER BULAN.
         </div>
-        <div style="width:38%;text-align:center">
-          Banjarbaru, ${tgl}<br>Mengetahui,<br><b>KEPALA DINAS</b><br><br><br><br>
-          <u><b>${esc(s.kepala_dinas)}</b></u><br>NIP. ${esc(s.nip_kepala_dinas)}
+        <div style="width:40%;text-align:center;font-size:11.5px">
+          Banjarbaru, ${tgl}<br>
+          Mengetahui,<br>
+          <strong>KEPALA DINAS</strong><br><br><br><br>
+          <u><strong>${esc(s.kepala_dinas)}</strong></u><br>
+          NIP. ${esc(s.nip_kepala_dinas)}
         </div>
+      </div>
+      <div style="margin-top:10px;padding-top:6px;border-top:1px dashed #ccc;font-size:9.5px;color:#555;display:flex;justify-content:space-between">
+        <span>Dicetak oleh akun: <strong>${esc(actor)}</strong></span>
+        <span>Waktu cetak: ${esc(ts)}</span>
       </div>
     </div>
   `);
@@ -1264,6 +1397,10 @@ function renderPembayaranTable() {
       <td class="px-3 py-2 text-right">${formatRp(p.biaya_pokok)}</td>
       <td class="px-3 py-2 text-right text-rose-700">${formatRp(p.denda_2_persen)}</td>
       <td class="px-3 py-2 text-right font-bold text-emerald-800">${formatRp(p.total_bayar)}</td>
+      <td class="px-3 py-2 text-[11px] text-slate-600">
+        <div>Terima: <span class="font-semibold text-slate-800">${esc(p.received_by || p.nama_penerima)}</span></div>
+        ${p.printed_by ? `<div>Cetak: <span class="font-semibold text-sky-700">${esc(p.printed_by)}</span></div>` : ''}
+      </td>
       <td class="px-3 py-2 text-center"><button type="button" data-pick-pay="${p.id}" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Pilih</button></td>
     </tr>
   `; }).join("");
@@ -1278,6 +1415,7 @@ document.getElementById("tbody-pembayaran").addEventListener("click", (e) => {
   if (!btn) return;
   const p = state.pembayaran.find(x => x.id === Number(btn.dataset.pickPay));
   if (!p) return;
+  selectedPayId = p.id;
   document.getElementById("b-nobukti").value = p.no_bukti;
   document.getElementById("b-nourut").value = p.no_urut || "";
   document.getElementById("b-pembayar").value = p.nama_pembayar;
@@ -1320,8 +1458,13 @@ document.getElementById("btn-b-save").addEventListener("click", () => {
     biaya_pokok: pokok,
     denda_2_persen: denda,
     total_bayar: total,
-    terbilang: terbilang(total)
+    terbilang: terbilang(total),
+    received_by: getActorLabel(),
+    received_at: nowTimestamp(),
+    printed_by: "",
+    printed_at: ""
   });
+  addLog("PEMBAYARAN", `Menerima pembayaran ${noBukti} dari ${pembayar} (${formatRp(total)})`);
   if (skrdId) {
     const sk = state.skrd.find(x => x.id === skrdId);
     if (sk) sk.status = "Lunas";
@@ -1331,6 +1474,7 @@ document.getElementById("btn-b-save").addEventListener("click", () => {
   showToast(`Bukti Pembayaran ${noBukti} berhasil disimpan.`);
 });
 
+let selectedPayId = null;
 document.getElementById("btn-b-print").addEventListener("click", () => {
   const s = state.settings;
   const noBukti = esc(document.getElementById("b-nobukti").value.trim());
@@ -1342,27 +1486,90 @@ document.getElementById("btn-b-print").addEventListener("click", () => {
   const bulan = Math.max(0, Number(document.getElementById("b-bulan").value) || 0);
   const denda = Math.round(pokok * 0.02 * bulan);
   const total = pokok + denda;
-  openPrintModal(`Tanda Bukti Pembayaran — ${pembayar}`, `
-    <div style="font-family:Arial,sans-serif;font-size:12px;border:2px solid #000;padding:18px">
-      <div style="text-align:center;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:12px">
-        <div style="font-weight:bold;font-size:13px">${esc(s.pemerintah)}</div>
-        <div style="font-weight:bold;font-size:15px">${esc(s.dinas)}</div>
+  const actor = getActorLabel();
+  const ts = nowTimestamp();
+
+  if (selectedPayId) {
+    const py = state.pembayaran.find(x => x.id === selectedPayId);
+    if (py) {
+      py.printed_by = actor;
+      py.printed_at = ts;
+      saveState();
+      renderPembayaranTable();
+    }
+  }
+  addLog("CETAK", `Mencetak Bukti Pembayaran ${noBukti || '-'} a.n. ${document.getElementById("b-pembayar").value.trim()} (${formatRp(total)})`);
+
+  openPrintModal(`Tanda Bukti Pembayaran (Format Resmi) — ${pembayar}`, `
+    <div style="font-family:'Times New Roman',Arial,sans-serif;font-size:12px;color:#000;border:2px solid #000;padding:16px">
+      <div style="text-align:center;border-bottom:3px double #000;padding-bottom:6px;margin-bottom:8px">
+        <div style="font-size:13px;font-weight:bold">${esc(s.pemerintah)}</div>
+        <div style="font-size:16px;font-weight:bold">${esc(s.dinas)}</div>
         <div style="font-size:11px">Alamat : ${esc(s.alamat)}</div>
       </div>
-      <div style="text-align:center;font-weight:bold;font-size:13px;margin:10px 0 14px">TANDA BUKTI PEMBAYARAN RETRIBUSI PELAYANAN PERSAMPAHAN / KEBERSIHAN</div>
-      <table style="width:100%">
-        <tr><td width="220" style="padding:4px">NOMOR BUKTI</td><td width="10">:</td><td style="padding:4px">${noBukti}</td><td style="text-align:right;padding:4px"><b>TANGGAL : ${tgl}</b></td></tr>
-        <tr><td style="padding:4px">BENDAHARA PENERIMAAN</td><td>:</td><td colspan="2" style="padding:4px">${penerima}</td></tr>
-        <tr><td style="padding:4px">TELAH MENERIMA UANG SEBESAR</td><td>:</td><td colspan="2" style="padding:4px"><b><i>${esc(terbilang(total))}</i></b></td></tr>
-        <tr><td style="padding:4px">DARI NAMA</td><td>:</td><td colspan="2" style="padding:4px"><b>${pembayar}</b></td></tr>
-        <tr><td style="padding:4px">JENIS RETRIBUSI</td><td>:</td><td colspan="2" style="padding:4px">${jenis}</td></tr>
-        <tr><td style="padding:4px">RETRIBUSI POKOK</td><td>:</td><td colspan="2" style="padding:4px">${formatRp(pokok)}</td></tr>
-        <tr><td style="padding:4px">DENDA (${bulan} bulan × 2%)</td><td>:</td><td colspan="2" style="padding:4px">${formatRp(denda)}</td></tr>
-        <tr><td style="padding:4px"><b>JUMLAH RETRIBUSI DIBAYAR</b></td><td>:</td><td colspan="2" style="padding:4px"><b>${formatRp(total)}</b></td></tr>
-      </table>
-      <div style="display:flex;justify-content:space-between;margin-top:34px;text-align:center">
-        <div style="width:42%">Mengetahui,<br>BENDAHARA PENERIMA / PEMBANTU<br><br><br><br><u><b>${penerima}</b></u></div>
-        <div style="width:42%">Banjarbaru, ${tgl}<br>PEMBAYAR / PENYETOR<br><br><br><br><u><b>${pembayar}</b></u></div>
+
+      <div style="text-align:center;font-weight:bold;font-size:13px;text-decoration:underline;margin:8px 0 10px">
+        TANDA BUKTI PEMBAYARAN RETRIBUSI PELAYANAN PERSAMPAHAN / KEBERSIHAN
+      </div>
+
+      <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:bold;margin-bottom:6px">
+        <div>NO. BUKTI : ${noBukti}</div>
+        <div>TANGGAL : ${tgl}</div>
+      </div>
+
+      <div style="border:1.5px solid #000;padding:10px">
+        <div style="font-weight:bold;margin-bottom:4px">BENDAHARA PENERIMAAN / BENDAHARA PENERIMAAN PEMBANTU</div>
+        <div style="margin-bottom:10px">
+          TELAH MENERIMA UANG SEBESAR : <strong><em>${esc(terbilang(total))}</em></strong>
+        </div>
+
+        <table style="width:100%;border-collapse:collapse;border-top:1px solid #000;padding-top:6px">
+          <tr>
+            <td style="width:55%;vertical-align:top;padding:8px 8px 8px 0;border-right:1px solid #000">
+              <table style="width:100%;border-collapse:collapse">
+                <tr>
+                  <td style="width:120px;padding:3px 0;font-weight:bold">DARI NAMA</td>
+                  <td style="width:10px;padding:3px 0">:</td>
+                  <td style="padding:3px 0;font-weight:bold">${pembayar}</td>
+                </tr>
+                <tr>
+                  <td style="padding:3px 0;font-weight:bold">JENIS RETRIBUSI</td>
+                  <td style="padding:3px 0">:</td>
+                  <td style="padding:3px 0">${jenis}</td>
+                </tr>
+              </table>
+            </td>
+            <td style="width:45%;vertical-align:top;padding:8px 0 8px 10px">
+              <div style="font-weight:bold;font-size:11px;margin-bottom:4px">RETRIBUSI PERSAMPAHAN / KEBERSIHAN</div>
+              <table style="width:100%;border-collapse:collapse">
+                <tr>
+                  <td style="padding:2px 0;font-weight:bold">JUMLAH RETRIBUSI</td>
+                  <td style="width:10px;padding:2px 0">:</td>
+                  <td style="padding:2px 0;text-align:right;font-weight:bold;font-size:13px">${formatRp(total)}</td>
+                </tr>
+                ${bulan > 0 ? `<tr><td colspan="3" style="font-size:10px;color:#444;text-align:right">(Pokok ${formatRp(pokok)} + Denda ${bulan} bln ${formatRp(denda)})</td></tr>` : ''}
+              </table>
+            </td>
+          </tr>
+        </table>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;margin-top:26px;text-align:center;font-size:11.5px">
+        <div style="width:45%">
+          Mengetahui<br>
+          <strong>BENDAHARA PENERIMA / BENDAHARA PENERIMA PEMBANTU</strong><br><br><br><br>
+          <u><strong>${penerima}</strong></u>
+        </div>
+        <div style="width:40%">
+          <br>
+          <strong>PEMBAYAR / PENYETOR</strong><br><br><br><br>
+          <u><strong>${pembayar}</strong></u>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;padding-top:6px;border-top:1px dashed #ccc;font-size:9.5px;color:#555;display:flex;justify-content:space-between">
+        <span>Diterima / Dicetak oleh akun: <strong>${esc(actor)}</strong></span>
+        <span>Waktu cetak: ${esc(ts)}</span>
       </div>
     </div>
   `);
@@ -1648,10 +1855,44 @@ function refreshAll() {
   renderPembayaranTable();
   renderRekapan();
   loadSettingsUI();
+  renderLogsTable();
 }
 
-// AUTH & KEAMANAN
+// AUTH, MANAJEMEN AKUN & AUDIT LOG
 const SESSION_KEY = "dlh_banjarbaru_session_v1";
+
+function nowTimestamp() {
+  const d = new Date();
+  const pad = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function getCurrentUserObj() {
+  const uname = getSessionUser();
+  if (!uname) return null;
+  return (state.users || []).find(u => u.username === uname) || { username: uname, fullname: uname, role: "Petugas" };
+}
+
+function getActorLabel() {
+  const u = getCurrentUserObj();
+  if (!u) return "Sistem";
+  return u.fullname && u.fullname !== u.username ? `${u.fullname} (@${u.username})` : u.username;
+}
+
+function addLog(type, detail) {
+  state.logs = state.logs || [];
+  state.logs.push({
+    id: Date.now() + Math.floor(Math.random() * 1000),
+    time: nowTimestamp(),
+    actor: getActorLabel(),
+    username: getSessionUser() || "sistem",
+    type,
+    detail
+  });
+  if (state.logs.length > 500) state.logs = state.logs.slice(-500);
+  saveState();
+  renderLogsTable();
+}
 
 async function hashPassword(pw) {
   try {
@@ -1670,17 +1911,23 @@ async function hashPassword(pw) {
 
 async function ensureDefaultUsers() {
   if (!Array.isArray(state.users) || state.users.length === 0) {
-    state.users = [{ username: "admin", hash: await hashPassword("dlh2026") }];
+    state.users = [{
+      username: "admin",
+      fullname: "Administrator DLH",
+      role: "Admin",
+      hash: await hashPassword("dlh2026")
+    }];
     saveState();
+  } else {
+    state.users.forEach(u => {
+      if (!u.fullname) u.fullname = u.username;
+      if (!u.role) u.role = "Petugas";
+    });
   }
 }
 
 function getSessionUser() {
-  try {
-    return sessionStorage.getItem(SESSION_KEY) || "";
-  } catch (e) {
-    return "";
-  }
+  try { return sessionStorage.getItem(SESSION_KEY) || ""; } catch (e) { return ""; }
 }
 
 function setSessionUser(username) {
@@ -1695,11 +1942,52 @@ function renderAccountList() {
   if (!wrap) return;
   const cur = getSessionUser();
   wrap.innerHTML = (state.users || []).map(u => `
-    <div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-slate-50 border border-slate-200">
-      <span class="font-mono font-semibold text-slate-700">${esc(u.username)} ${u.username === cur ? '<span class="text-emerald-700">(aktif)</span>' : ''}</span>
-      ${(state.users.length > 1 && u.username !== cur) ? `<button type="button" data-del-acc="${esc(u.username)}" class="text-rose-600 hover:underline font-semibold">Hapus</button>` : ''}
+    <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 border border-slate-200">
+      <div>
+        <div class="font-semibold text-slate-800">${esc(u.fullname || u.username)} <span class="font-mono text-[11px] text-slate-500">(@${esc(u.username)})</span> ${u.username === cur ? '<span class="text-emerald-700 font-bold">• Aktif</span>' : ''}</div>
+        <div class="text-[11px] text-slate-500">${esc(u.role || 'Petugas')}</div>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" data-edit-acc="${esc(u.username)}" class="text-sky-700 hover:underline font-semibold">Edit</button>
+        ${(state.users.length > 1 && u.username !== cur) ? `<button type="button" data-del-acc="${esc(u.username)}" class="text-rose-600 hover:underline font-semibold">Hapus</button>` : ''}
+      </div>
     </div>
   `).join("");
+
+  const logUserSel = document.getElementById("log-filter-user");
+  if (logUserSel) {
+    const prev = logUserSel.value;
+    const names = Array.from(new Set((state.users || []).map(u => u.username)));
+    logUserSel.innerHTML = `<option value="all">Semua Akun</option>` + names.map(n => `<option value="${esc(n)}">@${esc(n)}</option>`).join("");
+    if (prev && (prev === "all" || names.includes(prev))) logUserSel.value = prev;
+  }
+}
+
+function renderLogsTable() {
+  const tbody = document.getElementById("tbody-logs");
+  if (!tbody) return;
+  const uFilter = document.getElementById("log-filter-user")?.value || "all";
+  const tFilter = document.getElementById("log-filter-type")?.value || "all";
+  const logs = (state.logs || []).slice().reverse().filter(l => {
+    if (uFilter !== "all" && l.username !== uFilter) return false;
+    if (tFilter !== "all" && l.type !== tFilter) return false;
+    return true;
+  });
+  const badgeColor = {
+    DATA: "bg-amber-100 text-amber-800",
+    SKRD: "bg-sky-100 text-sky-800",
+    PEMBAYARAN: "bg-emerald-100 text-emerald-800",
+    CETAK: "bg-purple-100 text-purple-800",
+    AKUN: "bg-slate-200 text-slate-800"
+  };
+  tbody.innerHTML = logs.map(l => `
+    <tr class="hover:bg-slate-50">
+      <td class="px-3 py-2 font-mono text-[11px] text-slate-500 whitespace-nowrap">${esc(l.time)}</td>
+      <td class="px-3 py-2 font-semibold text-slate-800">${esc(l.actor)}</td>
+      <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeColor[l.type] || 'bg-slate-100 text-slate-700'}">${esc(l.type)}</span></td>
+      <td class="px-3 py-2 text-slate-700">${esc(l.detail)}</td>
+    </tr>
+  `).join("") || `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Belum ada aktivitas tercatat.</td></tr>`;
 }
 
 function applyAuthUI() {
@@ -1710,8 +1998,10 @@ function applyAuthUI() {
     loginScreen.classList.add("hidden");
     appShell.classList.remove("hidden");
     appShell.classList.add("flex");
-    document.getElementById("lbl-current-user").textContent = "Petugas: " + user;
+    const uObj = getCurrentUserObj();
+    document.getElementById("lbl-current-user").textContent = `${uObj.fullname || uObj.username} (@${uObj.username})`;
     renderAccountList();
+    renderLogsTable();
   } else {
     appShell.classList.add("hidden");
     appShell.classList.remove("flex");
@@ -1722,13 +2012,8 @@ function applyAuthUI() {
 document.getElementById("btn-toggle-pass").addEventListener("click", () => {
   const inp = document.getElementById("login-pass");
   const btn = document.getElementById("btn-toggle-pass");
-  if (inp.type === "password") {
-    inp.type = "text";
-    btn.textContent = "Sembunyi";
-  } else {
-    inp.type = "password";
-    btn.textContent = "Lihat";
-  }
+  if (inp.type === "password") { inp.type = "text"; btn.textContent = "Sembunyi"; }
+  else { inp.type = "password"; btn.textContent = "Lihat"; }
 });
 
 document.getElementById("form-login").addEventListener("submit", async (e) => {
@@ -1747,19 +2032,29 @@ document.getElementById("form-login").addEventListener("submit", async (e) => {
   errEl.classList.add("hidden");
   document.getElementById("login-pass").value = "";
   setSessionUser(found.username);
+  addLog("AKUN", `Login ke aplikasi sebagai ${found.role || 'Petugas'}`);
   applyAuthUI();
-  showToast("Selamat datang, " + found.username + "!");
+  showToast("Selamat datang, " + (found.fullname || found.username) + "!");
 });
 
 document.getElementById("btn-logout").addEventListener("click", () => {
   askConfirm("Keluar dari sesi aplikasi?", () => {
+    addLog("AKUN", "Logout dari aplikasi");
     setSessionUser("");
     applyAuthUI();
   });
 });
 
+document.getElementById("btn-acc-clear").addEventListener("click", () => {
+  document.getElementById("acc-user").value = "";
+  document.getElementById("acc-fullname").value = "";
+  document.getElementById("acc-pass").value = "";
+});
+
 document.getElementById("btn-acc-save").addEventListener("click", async () => {
   const uname = document.getElementById("acc-user").value.trim();
+  const fullname = document.getElementById("acc-fullname").value.trim() || uname;
+  const role = document.getElementById("acc-role").value;
   const pass = document.getElementById("acc-pass").value;
   if (!uname || pass.length < 4) {
     return showToast("Username wajib diisi dan password minimal 4 karakter.", true);
@@ -1767,26 +2062,49 @@ document.getElementById("btn-acc-save").addEventListener("click", async () => {
   const h = await hashPassword(pass);
   state.users = state.users || [];
   const idx = state.users.findIndex(u => u.username === uname);
-  if (idx >= 0) state.users[idx].hash = h;
-  else state.users.push({ username: uname, hash: h });
+  if (idx >= 0) {
+    state.users[idx] = { username: uname, fullname, role, hash: h };
+    addLog("AKUN", `Memperbarui akun @${uname} (${fullname} - ${role})`);
+  } else {
+    state.users.push({ username: uname, fullname, role, hash: h });
+    addLog("AKUN", `Menambah akun baru @${uname} (${fullname} - ${role})`);
+  }
   saveState();
   document.getElementById("acc-user").value = "";
+  document.getElementById("acc-fullname").value = "";
   document.getElementById("acc-pass").value = "";
   renderAccountList();
+  applyAuthUI();
   showToast(`Akun '${uname}' berhasil disimpan.`);
 });
 
 document.getElementById("acc-list").addEventListener("click", (e) => {
-  const btn = e.target.closest("[data-del-acc]");
-  if (!btn) return;
-  const targetUser = btn.dataset.delAcc;
+  const editBtn = e.target.closest("[data-edit-acc]");
+  if (editBtn) {
+    const u = (state.users || []).find(x => x.username === editBtn.dataset.editAcc);
+    if (u) {
+      document.getElementById("acc-user").value = u.username;
+      document.getElementById("acc-fullname").value = u.fullname || u.username;
+      document.getElementById("acc-role").value = u.role || "Petugas Pendata";
+      document.getElementById("acc-pass").value = "";
+      showToast(`Mengedit akun @${u.username}. Masukkan password baru untuk menyimpan.`);
+    }
+    return;
+  }
+  const delBtn = e.target.closest("[data-del-acc]");
+  if (!delBtn) return;
+  const targetUser = delBtn.dataset.delAcc;
   askConfirm(`Hapus akun '${targetUser}'?`, () => {
     state.users = (state.users || []).filter(u => u.username !== targetUser);
+    addLog("AKUN", `Menghapus akun @${targetUser}`);
     saveState();
     renderAccountList();
     showToast(`Akun '${targetUser}' dihapus.`);
   });
 });
+
+document.getElementById("log-filter-user").addEventListener("change", renderLogsTable);
+document.getElementById("log-filter-type").addEventListener("change", renderLogsTable);
 
 // INIT
 const todayStr = new Date().toISOString().slice(0, 10);
