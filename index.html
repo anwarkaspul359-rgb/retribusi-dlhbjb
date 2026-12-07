@@ -1212,6 +1212,7 @@ function saveWajib(isNew) {
 document.getElementById("btn-w-save-new").addEventListener("click", () => saveWajib(true));
 document.getElementById("btn-w-update").addEventListener("click", () => saveWajib(false));
 document.getElementById("btn-w-delete").addEventListener("click", () => {
+  if (!isAdminUser()) return showToast("Hanya akun Admin yang dapat menghapus data.", true);
   const idVal = Number(document.getElementById("w-id").value);
   if (!idVal) return showToast("Pilih baris yang ingin dihapus.", true);
   askConfirm("Yakin ingin menghapus data wajib retribusi ini?", () => {
@@ -1474,8 +1475,9 @@ function renderSkrdTable() {
         <div>Buat: <span class="font-semibold text-slate-800">${esc(s.created_by || 'Data Awal')}</span></div>
         ${s.printed_by ? `<div>Cetak: <span class="font-semibold text-sky-700">${esc(s.printed_by)}</span></div>` : ''}
       </td>
-      <td class="px-3 py-2 text-center">
+      <td class="px-3 py-2 text-center whitespace-nowrap">
         <button type="button" data-pick-skrd="${s.id}" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Pilih</button>
+        ${isAdminUser() ? `<button type="button" data-del-skrd="${s.id}" class="ml-1 px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold">Hapus</button>` : ''}
       </td>
     </tr>
   `;
@@ -1488,6 +1490,22 @@ function renderSkrdTable() {
 
 let selectedSkrdId = null;
 document.getElementById("tbody-skrd").addEventListener("click", (e) => {
+  const delBtn = e.target.closest("[data-del-skrd]");
+  if (delBtn) {
+    if (!isAdminUser()) return showToast("Hanya akun Admin yang dapat menghapus SKRD.", true);
+    const sid = Number(delBtn.dataset.delSkrd);
+    const sk = state.skrd.find(x => x.id === sid);
+    if (!sk) return;
+    askConfirm(`Yakin ingin menghapus SKRD ${sk.no_skrd} (${sk.nama})?`, () => {
+      state.skrd = state.skrd.filter(x => x.id !== sid);
+      if (selectedSkrdId === sid) selectedSkrdId = null;
+      addLog("SKRD", `Menghapus SKRD ${sk.no_skrd} a.n. ${sk.nama} (${formatRp(sk.biaya_pokok)})`);
+      saveState();
+      refreshAll();
+      showToast(`SKRD ${sk.no_skrd} berhasil dihapus.`);
+    });
+    return;
+  }
   const btn = e.target.closest("[data-pick-skrd]");
   if (!btn) return;
   const s = state.skrd.find(x => x.id === Number(btn.dataset.pickSkrd));
@@ -1724,7 +1742,10 @@ function renderPembayaranTable() {
         <div>Terima: <span class="font-semibold text-slate-800">${esc(p.received_by || p.nama_penerima)}</span></div>
         ${p.printed_by ? `<div>Cetak: <span class="font-semibold text-sky-700">${esc(p.printed_by)}</span></div>` : ''}
       </td>
-      <td class="px-3 py-2 text-center"><button type="button" data-pick-pay="${p.id}" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Pilih</button></td>
+      <td class="px-3 py-2 text-center whitespace-nowrap">
+        <button type="button" data-pick-pay="${p.id}" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Pilih</button>
+        ${isAdminUser() ? `<button type="button" data-del-pay="${p.id}" class="ml-1 px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold">Hapus</button>` : ''}
+      </td>
     </tr>
   `; }).join("");
   if (!document.getElementById("b-nobukti").value) {
@@ -1734,6 +1755,29 @@ function renderPembayaranTable() {
 }
 
 document.getElementById("tbody-pembayaran").addEventListener("click", (e) => {
+  const delBtn = e.target.closest("[data-del-pay]");
+  if (delBtn) {
+    if (!isAdminUser()) return showToast("Hanya akun Admin yang dapat menghapus pembayaran.", true);
+    const pid = Number(delBtn.dataset.delPay);
+    const py = state.pembayaran.find(x => x.id === pid);
+    if (!py) return;
+    askConfirm(`Yakin ingin menghapus Bukti Pembayaran ${py.no_bukti} (${py.nama_pembayar})?`, () => {
+      state.pembayaran = state.pembayaran.filter(x => x.id !== pid);
+      if (selectedPayId === pid) selectedPayId = null;
+      if (py.skrd_id) {
+        const stillPaid = state.pembayaran.some(x => x.skrd_id === py.skrd_id);
+        if (!stillPaid) {
+          const sk = state.skrd.find(x => x.id === py.skrd_id);
+          if (sk) sk.status = "Belum Lunas";
+        }
+      }
+      addLog("PEMBAYARAN", `Menghapus Bukti Pembayaran ${py.no_bukti} a.n. ${py.nama_pembayar} (${formatRp(py.total_bayar)})`);
+      saveState();
+      refreshAll();
+      showToast(`Bukti Pembayaran ${py.no_bukti} berhasil dihapus.`);
+    });
+    return;
+  }
   const btn = e.target.closest("[data-pick-pay]");
   if (!btn) return;
   const p = state.pembayaran.find(x => x.id === Number(btn.dataset.pickPay));
@@ -1966,6 +2010,7 @@ document.getElementById("btn-set-save").addEventListener("click", () => {
 });
 
 document.getElementById("btn-reset-all").addEventListener("click", () => {
+  if (!isAdminUser()) return showToast("Hanya akun Admin yang dapat mereset data.", true);
   askConfirm("Kembalikan seluruh data ke kondisi awal dari file Excel?", () => {
     state = defaultState();
     saveState();
@@ -2227,6 +2272,12 @@ function getActorLabel() {
   return u.fullname && u.fullname !== u.username ? `${u.fullname} (@${u.username})` : u.username;
 }
 
+function isAdminUser() {
+  const u = getCurrentUserObj();
+  if (!u) return false;
+  return String(u.role || "").toLowerCase() === "admin" || u.username === "admin";
+}
+
 function addLog(type, detail) {
   state.logs = state.logs || [];
   state.logs.push({
@@ -2347,9 +2398,14 @@ function applyAuthUI() {
     appShell.classList.remove("hidden");
     appShell.classList.add("flex");
     const uObj = getCurrentUserObj();
+    const admin = isAdminUser();
     document.getElementById("lbl-current-user").textContent = `${uObj.fullname || uObj.username} (@${uObj.username})`;
+    document.getElementById("btn-w-delete").classList.toggle("hidden", !admin);
+    document.getElementById("btn-reset-all").classList.toggle("hidden", !admin);
     renderAccountList();
     renderLogsTable();
+    renderSkrdTable();
+    renderPembayaranTable();
   } else {
     appShell.classList.add("hidden");
     appShell.classList.remove("flex");
