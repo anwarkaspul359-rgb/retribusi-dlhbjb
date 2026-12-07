@@ -588,17 +588,22 @@
         <h2 class="text-base font-bold text-emerald-900 mb-3">Tanda Bukti Pembayaran Retribusi</h2>
         <input type="hidden" id="b-skrd-id" />
         <div class="space-y-2.5 text-xs">
-          <div class="grid grid-cols-12 gap-2">
-            <div class="col-span-5">
+          <div id="b-no-skrd-alert" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium">
+            <strong>Belum ada SKRD terbit yang menunggu pembayaran.</strong><br>
+            Silakan terbitkan SKRD terlebih dahulu di menu <strong>SKRD</strong> sebelum melakukan pembayaran.
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Pilih SKRD yang Sudah Diterbitkan *</label>
+            <select id="b-select-skrd" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white font-semibold text-slate-800"></select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
               <label class="block font-semibold text-slate-700 mb-1">No Bukti Pembayaran</label>
               <input id="b-nobukti" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
             </div>
-            <div class="col-span-4">
+            <div>
               <label class="block font-semibold text-slate-700 mb-1">No Urut</label>
-              <input id="b-nourut" type="number" value="1" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
-            </div>
-            <div class="col-span-3 flex items-end">
-              <button type="button" id="btn-b-lookup" class="w-full px-2 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-semibold">Ambil</button>
+              <input id="b-nourut" type="number" readonly class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-slate-100 text-slate-600" />
             </div>
           </div>
           <div class="grid grid-cols-2 gap-2">
@@ -623,11 +628,11 @@
           </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Dari Nama (Pembayar) *</label>
-            <input id="b-pembayar" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+            <input id="b-pembayar" type="text" readonly class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-slate-100 text-slate-700 font-semibold" />
           </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Jenis Retribusi *</label>
-            <input id="b-jenis" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+            <input id="b-jenis" type="text" readonly class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-slate-100 text-slate-700" />
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
@@ -1925,18 +1930,11 @@ document.getElementById("btn-s-print").addEventListener("click", () => {
 });
 
 document.getElementById("btn-s-topay").addEventListener("click", () => {
-  const bulans = getCheckedMonths("s-bulan-grid");
-  const yr = document.getElementById("s-tahun").value || new Date().getFullYear();
-  const tarif = Number(document.getElementById("s-tarif-bulan").value) || 0;
-  document.getElementById("b-skrd-id").value = selectedSkrdId || "";
-  document.getElementById("b-nourut").value = document.getElementById("s-nourut").value;
-  document.getElementById("b-pembayar").value = document.getElementById("s-nama").value;
-  document.getElementById("b-jenis").value = document.getElementById("s-jenis").value;
-  document.getElementById("b-periode-tahun").value = yr;
-  renderMonthCheckboxes("b-bulan-grid", "b-bln-cb", bulans.length ? bulans : [new Date().getMonth() + 1]);
-  document.getElementById("b-tarif-bulan").value = tarif || Number(document.getElementById("s-biaya").value) || 0;
-  document.getElementById("b-pokok").value = document.getElementById("s-biaya").value;
-  recalcPayment();
+  if (!selectedSkrdId) {
+    return showToast("Simpan / terbitkan SKRD terlebih dahulu sebelum lanjut ke pembayaran!", true);
+  }
+  populateAvailableSkrdSelect(selectedSkrdId);
+  applySelectedSkrdToPayment(selectedSkrdId);
   switchTab("pembayaran");
 });
 
@@ -1985,6 +1983,75 @@ function getPayPeriodeList(p) {
   if (p.periode_bulan) return { bulans: [Number(p.periode_bulan)], tahun };
   return { bulans: [Number(parts[1]) || 1], tahun };
 }
+
+function getUnpaidSkrds() {
+  const usedSkrdIds = new Set(state.pembayaran.filter(p => p.skrd_id != null).map(p => Number(p.skrd_id)));
+  return state.skrd.filter(s => s.status !== "Lunas" && !usedSkrdIds.has(Number(s.id)));
+}
+
+function applySelectedSkrdToPayment(skrdId) {
+  const s = state.skrd.find(x => Number(x.id) === Number(skrdId));
+  const saveBtn = document.getElementById("btn-b-save");
+  if (!s) {
+    document.getElementById("b-skrd-id").value = "";
+    document.getElementById("b-nourut").value = "";
+    document.getElementById("b-pembayar").value = "";
+    document.getElementById("b-jenis").value = "";
+    document.getElementById("b-tarif-bulan").value = 0;
+    document.getElementById("b-pokok").value = 0;
+    renderMonthCheckboxes("b-bulan-grid", "b-bln-cb", []);
+    recalcPayment();
+    if (saveBtn) {
+      saveBtn.disabled = true;
+      saveBtn.classList.add("opacity-50", "cursor-not-allowed");
+    }
+    return;
+  }
+  document.getElementById("b-skrd-id").value = s.id;
+  document.getElementById("b-nourut").value = s.no_urut || "";
+  document.getElementById("b-pembayar").value = s.nama;
+  document.getElementById("b-jenis").value = s.jenis_objek;
+  document.getElementById("b-periode-tahun").value = s.tahun || new Date().getFullYear();
+  const bulans = Array.isArray(s.periode_bulans) && s.periode_bulans.length ? s.periode_bulans : [getSkrdMonthYear(s).bln];
+  renderMonthCheckboxes("b-bulan-grid", "b-bln-cb", bulans);
+  document.getElementById("b-tarif-bulan").value = s.tarif_bulan || (bulans.length ? Math.round(s.biaya_pokok / bulans.length) : s.biaya_pokok);
+  document.getElementById("b-pokok").value = s.biaya_pokok;
+  recalcPayment();
+  if (saveBtn) {
+    saveBtn.disabled = false;
+    saveBtn.classList.remove("opacity-50", "cursor-not-allowed");
+  }
+}
+
+function populateAvailableSkrdSelect(forceId = null) {
+  const sel = document.getElementById("b-select-skrd");
+  const alertBox = document.getElementById("b-no-skrd-alert");
+  if (!sel) return;
+  const available = getUnpaidSkrds();
+  if (available.length === 0) {
+    sel.innerHTML = `<option value="">-- Tidak ada SKRD terbit yang belum dibayar --</option>`;
+    sel.disabled = true;
+    if (alertBox) alertBox.classList.remove("hidden");
+    applySelectedSkrdToPayment(null);
+    return;
+  }
+  sel.disabled = false;
+  if (alertBox) alertBox.classList.add("hidden");
+  sel.innerHTML = `<option value="">-- Pilih SKRD Terbit (${available.length} tersedia) --</option>` +
+    available.slice().reverse().map(s => {
+      const perTxt = s.periode_bulans && s.periode_bulans.length ? formatMonthsLabel(s.periode_bulans, s.tahun) : String(s.tahun || '');
+      return `<option value="${s.id}">${esc(s.no_skrd)} — ${esc(s.nama)} (${esc(perTxt)} • ${formatRp(s.biaya_pokok)})</option>`;
+    }).join("");
+  if (forceId && available.some(x => Number(x.id) === Number(forceId))) {
+    sel.value = String(forceId);
+  } else {
+    applySelectedSkrdToPayment(null);
+  }
+}
+
+document.getElementById("b-select-skrd").addEventListener("change", (e) => {
+  applySelectedSkrdToPayment(e.target.value || null);
+});
 
 function renderPembayaranTable() {
   const fStatus = document.getElementById("pay-filter-status")?.value || "all";
@@ -2046,6 +2113,7 @@ function renderPembayaranTable() {
       </td>
     </tr>
   `; }).join("") || `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">Belum ada transaksi sesuai filter.</td></tr>`;
+  populateAvailableSkrdSelect(document.getElementById("b-skrd-id").value || null);
   if (!document.getElementById("b-nobukti").value) {
     const yr = new Date().getFullYear();
     document.getElementById("b-nobukti").value = `BKT-${yr}-${String(state.pembayaran.length + 1).padStart(4, "0")}`;
@@ -2198,7 +2266,10 @@ document.getElementById("btn-b-save").addEventListener("click", () => {
   const jenis = document.getElementById("b-jenis").value.trim();
   const penerima = document.getElementById("b-penerima").value.trim();
   const mtdCheck = document.getElementById("b-metode").value;
-  if (!pembayar || !jenis || !penerima) return showToast("Nama Pembayar, Jenis Retribusi, dan Penerima wajib diisi.", true);
+  const skrdIdCheck = Number(document.getElementById("b-skrd-id").value);
+  const validSkrd = state.skrd.find(x => Number(x.id) === skrdIdCheck);
+  if (!validSkrd) return showToast("Tidak ada SKRD terpilih! Terbitkan & pilih SKRD terlebih dahulu.", true);
+  if (!pembayar || !jenis || !penerima) return showToast("Data SKRD dan Nama Penerima wajib diisi.", true);
   if ((mtdCheck === "Transfer (TF)" || mtdCheck === "QRIS") && !currentBuktiFoto) {
     return showToast("Untuk metode Transfer (TF) atau QRIS, wajib upload foto bukti dukung!", true);
   }
@@ -2469,17 +2540,6 @@ document.getElementById("btn-close-print").addEventListener("click", () => {
 });
 document.getElementById("btn-do-print").addEventListener("click", () => window.print());
 
-document.getElementById("btn-b-lookup").addEventListener("click", () => {
-  const noU = Number(document.getElementById("b-nourut").value);
-  const w = state.wajib.find(x => Number(x.no_urut) === noU);
-  if (!w) return showToast(`Wajib retribusi No Urut ${noU} tidak ditemukan.`, true);
-  document.getElementById("b-pembayar").value = w.nama;
-  document.getElementById("b-jenis").value = w.jenis_retribusi || "Retribusi Pelayanan Persampahan/Kebersihan";
-  document.getElementById("b-tarif-bulan").value = w.biaya_retribusi || 0;
-  recalcPaymentFromMonths();
-  showToast(`Data '${w.nama}' dimuat ke form pembayaran.`);
-});
-
 function populateRekapanYears() {
   const sel = document.getElementById("rek-tahun");
   const curVal = sel.value;
@@ -2614,19 +2674,28 @@ document.getElementById("tbody-rekapan").addEventListener("click", (e) => {
   const payBtn = e.target.closest("[data-rek-pay-wajib]");
   if (payBtn) {
     const w = state.wajib.find(x => x.id === Number(payBtn.dataset.rekPayWajib));
+    const bln = Number(payBtn.dataset.rekBulan);
+    const thn = Number(payBtn.dataset.rekTahun);
     if (w) {
-      selectedPayId = null;
-      document.getElementById("b-skrd-id").value = "";
-      document.getElementById("b-nourut").value = w.no_urut;
-      document.getElementById("b-pembayar").value = w.nama;
-      document.getElementById("b-jenis").value = w.jenis_retribusi || "Retribusi Pelayanan Persampahan/Kebersihan";
-      document.getElementById("b-tarif-bulan").value = w.biaya_retribusi || 0;
-      document.getElementById("b-periode-tahun").value = payBtn.dataset.rekTahun;
-      renderMonthCheckboxes("b-bulan-grid", "b-bln-cb", [Number(payBtn.dataset.rekBulan)]);
-      document.getElementById("b-bulan").value = "0";
-      recalcPaymentFromMonths();
-      switchTab("pembayaran");
-      showToast(`Siap catat pembayaran ${w.nama} (${NAMA_BULAN[Number(payBtn.dataset.rekBulan)]} ${payBtn.dataset.rekTahun}) — Anda bisa centang bulan lain sekaligus.`);
+      const matchingSkrd = getUnpaidSkrds().find(s => {
+        const my = getSkrdMonthYear(s);
+        if (my.yr !== thn) return false;
+        const matchObj = (s.no_urut != null && Number(s.no_urut) === Number(w.no_urut)) ||
+          String(s.nama || "").trim().toLowerCase() === w.nama.trim().toLowerCase();
+        if (!matchObj) return false;
+        return Array.isArray(s.periode_bulans) && s.periode_bulans.length ? s.periode_bulans.includes(bln) : (my.bln === bln);
+      });
+      if (matchingSkrd) {
+        populateAvailableSkrdSelect(matchingSkrd.id);
+        applySelectedSkrdToPayment(matchingSkrd.id);
+        switchTab("pembayaran");
+        showToast(`SKRD ${matchingSkrd.no_skrd} ditemukan dan siap dibayar.`);
+      } else {
+        document.getElementById("s-tahun").value = thn;
+        renderMonthCheckboxes("s-bulan-grid", "s-bln-cb", [bln]);
+        fillSkrdFromWajib(w);
+        showToast(`Belum ada SKRD untuk ${w.nama} (${NAMA_BULAN[bln]} ${thn}). Terbitkan SKRD dulu di sini.`, true);
+      }
     }
   }
 });
