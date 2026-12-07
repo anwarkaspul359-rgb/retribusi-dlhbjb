@@ -418,8 +418,34 @@
         </div>
       </div>
 
-      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
-        <h3 class="text-base font-bold text-slate-800 mb-3">Daftar SKRD Diterbitkan</h3>
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h3 class="text-base font-bold text-slate-800">Rekap SKRD &amp; Penerimaan Bulanan</h3>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <select id="skrd-filter-bulan" class="px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-semibold">
+              <option value="all">Semua Bulan</option>
+              <option value="1">Januari</option><option value="2">Februari</option><option value="3">Maret</option>
+              <option value="4">April</option><option value="5">Mei</option><option value="6">Juni</option>
+              <option value="7">Juli</option><option value="8">Agustus</option><option value="9">September</option>
+              <option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option>
+            </select>
+            <input id="skrd-filter-tahun" type="number" class="w-20 px-2.5 py-1.5 border border-slate-300 rounded-lg font-semibold" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5 text-xs">
+          <div class="p-3 rounded-xl bg-sky-50 border border-sky-200">
+            <span class="text-sky-700 block text-[11px] font-medium">SKRD Diterbitkan</span>
+            <strong id="skrd-stat-count" class="text-base font-extrabold text-sky-900">0 SKRD</strong>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+            <span class="text-amber-700 block text-[11px] font-medium">Potensi SKRD</span>
+            <strong id="skrd-stat-potensi" class="text-base font-extrabold text-amber-900">Rp 0</strong>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+            <span class="text-emerald-700 block text-[11px] font-medium">Penerimaan (Terverifikasi)</span>
+            <strong id="skrd-stat-terima" class="text-base font-extrabold text-emerald-900">Rp 0</strong>
+          </div>
+        </div>
         <div class="overflow-x-auto max-h-[500px] border border-slate-200 rounded-lg">
           <table class="min-w-full text-xs text-left">
             <thead class="bg-slate-100 text-slate-700 sticky top-0">
@@ -499,6 +525,23 @@
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
+              <label class="block font-semibold text-slate-700 mb-1">Metode Penerimaan *</label>
+              <select id="b-metode" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-semibold">
+                <option value="Tunai">Tunai</option>
+                <option value="Transfer (TF)">Transfer (TF)</option>
+                <option value="QRIS">QRIS</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Status Verifikasi *</label>
+              <select id="b-status" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-semibold">
+                <option value="Menunggu Verifikasi">Menunggu Verifikasi (Belum Bayar)</option>
+                <option value="Terverifikasi">Terverifikasi (Sudah Dibayar)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
               <label class="block font-semibold text-slate-700 mb-1">Biaya Pokok (Rp) *</label>
               <input id="b-pokok" type="number" value="0" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
             </div>
@@ -528,21 +571,43 @@
         </div>
       </div>
 
-      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
-        <h3 class="text-base font-bold text-slate-800 mb-3">Riwayat Pembayaran Retribusi</h3>
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h3 class="text-base font-bold text-slate-800">Riwayat &amp; Verifikasi Pembayaran</h3>
+          <select id="pay-filter-status" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white font-semibold">
+            <option value="all">Semua Status</option>
+            <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
+            <option value="Terverifikasi">Terverifikasi</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+          <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+            <span class="text-emerald-700 block">Tunai (Lunas)</span>
+            <strong id="pay-stat-tunai" class="text-sm font-bold text-emerald-900">Rp 0</strong>
+          </div>
+          <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200">
+            <span class="text-sky-700 block">Transfer / TF (Lunas)</span>
+            <strong id="pay-stat-tf" class="text-sm font-bold text-sky-900">Rp 0</strong>
+          </div>
+          <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200">
+            <span class="text-purple-700 block">QRIS (Lunas)</span>
+            <strong id="pay-stat-qris" class="text-sm font-bold text-purple-900">Rp 0</strong>
+          </div>
+          <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+            <span class="text-amber-700 block">Menunggu Verifikasi</span>
+            <strong id="pay-stat-pending" class="text-sm font-bold text-amber-900">0</strong>
+          </div>
+        </div>
         <div class="overflow-x-auto max-h-[500px] border border-slate-200 rounded-lg">
           <table class="min-w-full text-xs text-left">
             <thead class="bg-slate-100 text-slate-700 sticky top-0">
               <tr>
-                <th class="px-3 py-2">No Bukti</th>
+                <th class="px-3 py-2">No Bukti &amp; Metode</th>
                 <th class="px-3 py-2">Periode</th>
-                <th class="px-3 py-2">Tanggal</th>
                 <th class="px-3 py-2">Pembayar</th>
-                <th class="px-3 py-2">Penerima</th>
-                <th class="px-3 py-2 text-right">Pokok</th>
-                <th class="px-3 py-2 text-right">Denda</th>
                 <th class="px-3 py-2 text-right">Total</th>
-                <th class="px-3 py-2">Diterima / Dicetak Oleh</th>
+                <th class="px-3 py-2 text-center">Verifikasi</th>
+                <th class="px-3 py-2">Petugas / Cetak</th>
                 <th class="px-3 py-2 text-center">Aksi</th>
               </tr>
             </thead>
@@ -641,6 +706,7 @@
             <label class="block font-semibold text-slate-700 mb-1">Jabatan / Peran</label>
             <select id="acc-role" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white">
               <option value="Admin">Admin</option>
+              <option value="Verifikator">Verifikator</option>
               <option value="Bendahara Penerima">Bendahara Penerima</option>
               <option value="Operator SKRD">Operator SKRD</option>
               <option value="Petugas Pendata">Petugas Pendata</option>
@@ -878,6 +944,10 @@ function defaultState() {
       biaya_pokok: 4000000,
       denda_2_persen: 0,
       total_bayar: 4000000,
+      metode_bayar: "Tunai",
+      status_bayar: "Terverifikasi",
+      verified_by: "Administrator DLH (@admin)",
+      verified_at: "2022-09-26 10:00",
       terbilang: terbilang(4000000)
     }],
     settings: JSON.parse(JSON.stringify(SEED_SETTINGS)),
@@ -1014,15 +1084,28 @@ document.getElementById("nav-tabs").addEventListener("click", (e) => {
   if (btn) switchTab(btn.dataset.tab);
 });
 
-function isWajibPaidForMonth(w, bulan, tahun) {
-  return state.pembayaran.some(p => {
+function isPayVerified(p) {
+  return !p.status_bayar || p.status_bayar === "Terverifikasi";
+}
+
+function getWajibMonthStatus(w, bulan, tahun) {
+  let hasPending = false;
+  for (const p of state.pembayaran) {
     const per = getPayPeriodeList(p);
-    if (per.tahun !== tahun || !per.bulans.includes(bulan)) return false;
-    if (p.no_urut != null && String(p.no_urut).trim() !== "") {
-      return Number(p.no_urut) === Number(w.no_urut);
+    if (per.tahun !== tahun || !per.bulans.includes(bulan)) continue;
+    const match = (p.no_urut != null && String(p.no_urut).trim() !== "")
+      ? (Number(p.no_urut) === Number(w.no_urut))
+      : (String(p.nama_pembayar || "").trim().toLowerCase() === w.nama.trim().toLowerCase());
+    if (match) {
+      if (isPayVerified(p)) return "paid";
+      hasPending = true;
     }
-    return String(p.nama_pembayar || "").trim().toLowerCase() === w.nama.trim().toLowerCase();
-  });
+  }
+  return hasPending ? "pending" : "unpaid";
+}
+
+function isWajibPaidForMonth(w, bulan, tahun) {
+  return getWajibMonthStatus(w, bulan, tahun) === "paid";
 }
 
 function renderStats() {
@@ -1042,9 +1125,11 @@ function renderStats() {
   const unpaidSkrd = state.skrd.filter(s => s.status !== "Lunas").length;
   document.getElementById("stat-skrd-sub").textContent = `${unpaidSkrd} belum lunas`;
 
-  const totalPay = state.pembayaran.reduce((s, p) => s + (Number(p.total_bayar) || 0), 0);
+  const verifiedPays = state.pembayaran.filter(isPayVerified);
+  const totalPay = verifiedPays.reduce((s, p) => s + (Number(p.total_bayar) || 0), 0);
+  const pendingCnt = state.pembayaran.length - verifiedPays.length;
   document.getElementById("stat-penerimaan").textContent = formatRp(totalPay);
-  document.getElementById("stat-penerimaan-sub").textContent = `${state.pembayaran.length} transaksi tercatat`;
+  document.getElementById("stat-penerimaan-sub").textContent = `${verifiedPays.length} lunas` + (pendingCnt > 0 ? ` • ${pendingCnt} tunggu verifikasi` : "");
 }
 
 function renderTarifOptions() {
@@ -1457,9 +1542,45 @@ document.getElementById("btn-s-lookup").addEventListener("click", () => {
   showToast(`Data '${w.nama}' dimuat.`);
 });
 
+function getSkrdMonthYear(s) {
+  const parts = String(s.tanggal_skrd || "").split("-");
+  const yr = Number(s.tahun) || Number(parts[0]) || new Date().getFullYear();
+  const bln = Number(parts[1]) || 1;
+  return { bln, yr };
+}
+
 function renderSkrdTable() {
+  const fBln = document.getElementById("skrd-filter-bulan")?.value || "all";
+  const fThn = Number(document.getElementById("skrd-filter-tahun")?.value) || new Date().getFullYear();
+
+  const filteredSkrd = state.skrd.filter(s => {
+    const my = getSkrdMonthYear(s);
+    if (my.yr !== fThn) return false;
+    if (fBln !== "all") {
+      const mNum = Number(fBln);
+      const hasInPeriod = Array.isArray(s.periode_bulans) && s.periode_bulans.length
+        ? s.periode_bulans.includes(mNum)
+        : (my.bln === mNum);
+      if (!hasInPeriod) return false;
+    }
+    return true;
+  });
+
+  const potensiSum = filteredSkrd.reduce((acc, s) => acc + (Number(s.biaya_pokok) || 0), 0);
+  const terimaSum = state.pembayaran.filter(p => {
+    if (!isPayVerified(p)) return false;
+    const per = getPayPeriodeList(p);
+    if (per.tahun !== fThn) return false;
+    if (fBln !== "all" && !per.bulans.includes(Number(fBln))) return false;
+    return true;
+  }).reduce((acc, p) => acc + (Number(p.total_bayar) || 0), 0);
+
+  document.getElementById("skrd-stat-count").textContent = `${filteredSkrd.length} SKRD`;
+  document.getElementById("skrd-stat-potensi").textContent = formatRp(potensiSum);
+  document.getElementById("skrd-stat-terima").textContent = formatRp(terimaSum);
+
   const tbody = document.getElementById("tbody-skrd");
-  tbody.innerHTML = state.skrd.slice().reverse().map(s => {
+  tbody.innerHTML = filteredSkrd.slice().reverse().map(s => {
     const perTxt = s.periode_bulans && s.periode_bulans.length ? formatMonthsLabel(s.periode_bulans, s.tahun) : String(s.tahun || '');
     return `
     <tr class="hover:bg-slate-50">
@@ -1487,6 +1608,9 @@ function renderSkrdTable() {
     document.getElementById("s-noskrd").value = `SKRD-${yr}-${String(state.skrd.length + 1).padStart(4, "0")}`;
   }
 }
+
+document.getElementById("skrd-filter-bulan").addEventListener("change", renderSkrdTable);
+document.getElementById("skrd-filter-tahun").addEventListener("input", renderSkrdTable);
 
 let selectedSkrdId = null;
 document.getElementById("tbody-skrd").addEventListener("click", (e) => {
@@ -1622,6 +1746,7 @@ document.getElementById("btn-s-print").addEventListener("click", () => {
                 <td style="padding:3px 0">${jenis}</td>
               </tr>
               ${perLabel ? `<tr><td style="padding:3px 0;font-weight:bold">PERIODE BULAN</td><td style="padding:3px 0">:</td><td style="padding:3px 0">${perLabel}</td></tr>` : ''}
+                <tr><td style="padding:3px 0;font-weight:bold">METODE / STATUS</td><td style="padding:3px 0">:</td><td style="padding:3px 0">${esc(document.getElementById("b-metode").value)} — <strong>${esc(document.getElementById("b-status").value)}</strong></td></tr>
             </table>
           </td>
           <td style="border:1px solid #000;padding:6px 8px;width:42%;vertical-align:top">
@@ -1725,21 +1850,57 @@ function getPayPeriodeList(p) {
 }
 
 function renderPembayaranTable() {
+  const fStatus = document.getElementById("pay-filter-status")?.value || "all";
+  let sumTunai = 0, sumTf = 0, sumQris = 0, cntPending = 0;
+  state.pembayaran.forEach(p => {
+    if (!isPayVerified(p)) {
+      cntPending++;
+      return;
+    }
+    const amt = Number(p.total_bayar) || 0;
+    const mtd = p.metode_bayar || "Tunai";
+    if (mtd === "QRIS") sumQris += amt;
+    else if (mtd.includes("Transfer") || mtd === "TF") sumTf += amt;
+    else sumTunai += amt;
+  });
+  document.getElementById("pay-stat-tunai").textContent = formatRp(sumTunai);
+  document.getElementById("pay-stat-tf").textContent = formatRp(sumTf);
+  document.getElementById("pay-stat-qris").textContent = formatRp(sumQris);
+  document.getElementById("pay-stat-pending").textContent = `${cntPending} tagihan`;
+
+  const list = state.pembayaran.filter(p => {
+    const st = p.status_bayar || "Terverifikasi";
+    return fStatus === "all" || st === fStatus;
+  });
+
   const tbody = document.getElementById("tbody-pembayaran");
-  tbody.innerHTML = state.pembayaran.slice().reverse().map(p => {
+  tbody.innerHTML = list.slice().reverse().map(p => {
     const per = getPayPeriodeList(p);
+    const st = p.status_bayar || "Terverifikasi";
+    const verified = st === "Terverifikasi";
+    const mtd = p.metode_bayar || "Tunai";
+    const mtdBadge = mtd === "QRIS"
+      ? "bg-purple-100 text-purple-800"
+      : (mtd.includes("Transfer") ? "bg-sky-100 text-sky-800" : "bg-slate-100 text-slate-700");
+    const stBadge = verified
+      ? `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Terverifikasi ✓</span>`
+      : `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Menunggu</span>`;
     return `
     <tr class="hover:bg-slate-50">
-      <td class="px-3 py-2 font-mono font-semibold">${esc(p.no_bukti)}</td>
-      <td class="px-3 py-2 font-medium text-sky-800">${esc(formatMonthsLabel(per.bulans, per.tahun))}</td>
-      <td class="px-3 py-2">${esc(p.tanggal_bayar)}</td>
+      <td class="px-3 py-2">
+        <div class="font-mono font-semibold text-slate-800">${esc(p.no_bukti)}</div>
+        <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold ${mtdBadge}">${esc(mtd)}</span>
+      </td>
+      <td class="px-3 py-2 font-medium text-sky-800">${esc(formatMonthsLabel(per.bulans, per.tahun))}<div class="text-[10px] text-slate-400">${esc(p.tanggal_bayar)}</div></td>
       <td class="px-3 py-2 font-semibold">${esc(p.nama_pembayar)}</td>
-      <td class="px-3 py-2">${esc(p.nama_penerima)}</td>
-      <td class="px-3 py-2 text-right">${formatRp(p.biaya_pokok)}</td>
-      <td class="px-3 py-2 text-right text-rose-700">${formatRp(p.denda_2_persen)}</td>
-      <td class="px-3 py-2 text-right font-bold text-emerald-800">${formatRp(p.total_bayar)}</td>
+      <td class="px-3 py-2 text-right font-bold text-emerald-800 whitespace-nowrap">${formatRp(p.total_bayar)}</td>
+      <td class="px-3 py-2 text-center">
+        ${stBadge}
+        ${(!verified && canVerifyPayment()) ? `<div class="mt-1"><button type="button" data-verify-pay="${p.id}" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold">Verifikasi ✓</button></div>` : ''}
+      </td>
       <td class="px-3 py-2 text-[11px] text-slate-600">
-        <div>Terima: <span class="font-semibold text-slate-800">${esc(p.received_by || p.nama_penerima)}</span></div>
+        <div>Input: <span class="font-semibold text-slate-800">${esc(p.received_by || p.nama_penerima)}</span></div>
+        ${p.verified_by ? `<div>Verif: <span class="font-semibold text-emerald-700">${esc(p.verified_by)}</span></div>` : ''}
         ${p.printed_by ? `<div>Cetak: <span class="font-semibold text-sky-700">${esc(p.printed_by)}</span></div>` : ''}
       </td>
       <td class="px-3 py-2 text-center whitespace-nowrap">
@@ -1747,14 +1908,37 @@ function renderPembayaranTable() {
         ${isAdminUser() ? `<button type="button" data-del-pay="${p.id}" class="ml-1 px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold">Hapus</button>` : ''}
       </td>
     </tr>
-  `; }).join("");
+  `; }).join("") || `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">Belum ada transaksi sesuai filter.</td></tr>`;
   if (!document.getElementById("b-nobukti").value) {
     const yr = new Date().getFullYear();
     document.getElementById("b-nobukti").value = `BKT-${yr}-${String(state.pembayaran.length + 1).padStart(4, "0")}`;
   }
 }
 
+document.getElementById("pay-filter-status").addEventListener("change", renderPembayaranTable);
+
 document.getElementById("tbody-pembayaran").addEventListener("click", (e) => {
+  const verBtn = e.target.closest("[data-verify-pay]");
+  if (verBtn) {
+    if (!canVerifyPayment()) return showToast("Hanya akun Verifikator atau Admin yang dapat memverifikasi pembayaran.", true);
+    const pid = Number(verBtn.dataset.verifyPay);
+    const py = state.pembayaran.find(x => x.id === pid);
+    if (!py) return;
+    askConfirm(`Verifikasi bahwa pembayaran ${py.no_bukti} (${formatRp(py.total_bayar)} via ${py.metode_bayar || 'Tunai'}) sudah benar-benar diterima?`, () => {
+      py.status_bayar = "Terverifikasi";
+      py.verified_by = getActorLabel();
+      py.verified_at = nowTimestamp();
+      if (py.skrd_id) {
+        const sk = state.skrd.find(x => x.id === py.skrd_id);
+        if (sk) sk.status = "Lunas";
+      }
+      addLog("PEMBAYARAN", `Memverifikasi pembayaran ${py.no_bukti} a.n. ${py.nama_pembayar} (${formatRp(py.total_bayar)} via ${py.metode_bayar || 'Tunai'})`);
+      saveState();
+      refreshAll();
+      showToast(`Pembayaran ${py.no_bukti} telah diverifikasi Lunas.`);
+    });
+    return;
+  }
   const delBtn = e.target.closest("[data-del-pay]");
   if (delBtn) {
     if (!isAdminUser()) return showToast("Hanya akun Admin yang dapat menghapus pembayaran.", true);
@@ -1795,6 +1979,8 @@ document.getElementById("tbody-pembayaran").addEventListener("click", (e) => {
   document.getElementById("b-tarif-bulan").value = per.bulans.length ? Math.round(p.biaya_pokok / per.bulans.length) : p.biaya_pokok;
   document.getElementById("b-pokok").value = p.biaya_pokok;
   document.getElementById("b-bulan").value = p.lama_jatuh_tempo_bulan;
+  document.getElementById("b-metode").value = p.metode_bayar || "Tunai";
+  document.getElementById("b-status").value = p.status_bayar || "Terverifikasi";
   recalcPayment();
 });
 
@@ -1831,6 +2017,10 @@ document.getElementById("btn-b-save").addEventListener("click", () => {
     biaya_pokok: pokok,
     denda_2_persen: denda,
     total_bayar: total,
+    metode_bayar: document.getElementById("b-metode").value || "Tunai",
+    status_bayar: canVerifyPayment() ? (document.getElementById("b-status").value || "Menunggu Verifikasi") : "Menunggu Verifikasi",
+    verified_by: (canVerifyPayment() && document.getElementById("b-status").value === "Terverifikasi") ? getActorLabel() : "",
+    verified_at: (canVerifyPayment() && document.getElementById("b-status").value === "Terverifikasi") ? nowTimestamp() : "",
     terbilang: terbilang(total),
     received_by: getActorLabel(),
     received_at: nowTimestamp(),
@@ -1838,8 +2028,10 @@ document.getElementById("btn-b-save").addEventListener("click", () => {
     printed_at: ""
   });
   selectedPayId = newPayId;
-  addLog("PEMBAYARAN", `Menerima pembayaran ${noBukti} dari ${pembayar} [${formatMonthsLabel(pBulans, pTahun)}] (${formatRp(total)})`);
-  if (skrdId) {
+  const stNow = canVerifyPayment() ? document.getElementById("b-status").value : "Menunggu Verifikasi";
+  const mtdNow = document.getElementById("b-metode").value;
+  addLog("PEMBAYARAN", `Mencatat pembayaran ${noBukti} (${mtdNow}, ${stNow}) dari ${pembayar} [${formatMonthsLabel(pBulans, pTahun)}] (${formatRp(total)})`);
+  if (skrdId && stNow === "Terverifikasi") {
     const sk = state.skrd.find(x => x.id === skrdId);
     if (sk) sk.status = "Lunas";
   }
@@ -2119,7 +2311,7 @@ function getRekapanRows() {
     const seenPayIds = new Set();
     let totalPaid = 0;
     for (let m = 1; m <= 12; m++) {
-      if (mMap[m]) {
+      if (mMap[m] && isPayVerified(mMap[m])) {
         paidCount++;
         if (!seenPayIds.has(mMap[m].id)) {
           seenPayIds.add(mMap[m].id);
@@ -2155,8 +2347,10 @@ function renderRekapan() {
     let cells = "";
     for (let m = 1; m <= 12; m++) {
       const p = r.mMap[m];
-      if (p) {
-        cells += `<td class="px-1 py-1.5 text-center"><button type="button" data-rek-paid="${p.id}" title="Lunas (${esc(p.no_bukti)}) - Klik untuk lihat" class="px-1.5 py-0.5 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold">✓</button></td>`;
+      if (p && isPayVerified(p)) {
+        cells += `<td class="px-1 py-1.5 text-center"><button type="button" data-rek-paid="${p.id}" title="Lunas (${esc(p.no_bukti)} • ${esc(p.metode_bayar || 'Tunai')}) - Klik untuk lihat" class="px-1.5 py-0.5 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold">✓</button></td>`;
+      } else if (p) {
+        cells += `<td class="px-1 py-1.5 text-center"><button type="button" data-rek-paid="${p.id}" title="Menunggu Verifikasi (${esc(p.no_bukti)}) - Klik untuk verifikasi" class="px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold">⏳</button></td>`;
       } else {
         cells += `<td class="px-1 py-1.5 text-center"><button type="button" data-rek-pay-wajib="${w.id}" data-rek-bulan="${m}" data-rek-tahun="${r.tahun}" title="Belum Bayar ${NAMA_BULAN[m]} ${r.tahun} - Klik untuk bayar" class="px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-200 text-rose-700 font-semibold">-</button></td>`;
       }
@@ -2276,6 +2470,13 @@ function isAdminUser() {
   const u = getCurrentUserObj();
   if (!u) return false;
   return String(u.role || "").toLowerCase() === "admin" || u.username === "admin";
+}
+
+function canVerifyPayment() {
+  const u = getCurrentUserObj();
+  if (!u) return false;
+  const r = String(u.role || "").toLowerCase();
+  return r === "admin" || r === "verifikator" || u.username === "admin";
 }
 
 function addLog(type, detail) {
@@ -2402,6 +2603,12 @@ function applyAuthUI() {
     document.getElementById("lbl-current-user").textContent = `${uObj.fullname || uObj.username} (@${uObj.username})`;
     document.getElementById("btn-w-delete").classList.toggle("hidden", !admin);
     document.getElementById("btn-reset-all").classList.toggle("hidden", !admin);
+    const canVer = canVerifyPayment();
+    const bStatusEl = document.getElementById("b-status");
+    if (bStatusEl) {
+      bStatusEl.disabled = !canVer;
+      if (!canVer) bStatusEl.value = "Menunggu Verifikasi";
+    }
     renderAccountList();
     renderLogsTable();
     renderSkrdTable();
@@ -2516,6 +2723,8 @@ const todayStr = new Date().toISOString().slice(0, 10);
 document.getElementById("s-tanggal").value = todayStr;
 document.getElementById("b-tanggal").value = todayStr;
 document.getElementById("s-tahun").value = String(new Date().getFullYear());
+document.getElementById("skrd-filter-bulan").value = String(new Date().getMonth() + 1);
+document.getElementById("skrd-filter-tahun").value = String(new Date().getFullYear());
 document.getElementById("b-periode-tahun").value = String(new Date().getFullYear());
 renderMonthCheckboxes("s-bulan-grid", "s-bln-cb", [new Date().getMonth() + 1]);
 renderMonthCheckboxes("b-bulan-grid", "b-bln-cb", [new Date().getMonth() + 1]);
