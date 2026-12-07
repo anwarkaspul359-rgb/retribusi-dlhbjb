@@ -412,6 +412,7 @@
               </div>
             </div>
             <div id="s-bulan-grid" class="grid grid-cols-4 sm:grid-cols-6 gap-1.5 p-2 rounded-xl bg-slate-50 border border-slate-200"></div>
+            <div id="s-booked-info" class="hidden text-[10px] text-rose-700 font-medium mt-1"></div>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
@@ -1607,19 +1608,80 @@ document.getElementById("btn-p-print").addEventListener("click", () => {
 });
 
 // TAB 3: SKRD
-function renderMonthCheckboxes(containerId, clsName, selectedList) {
+function isSameObject(itemNo, itemName, targetNo, targetName) {
+  if (targetNo != null && String(targetNo).trim() !== "" && itemNo != null && String(itemNo).trim() !== "") {
+    return Number(itemNo) === Number(targetNo);
+  }
+  return String(itemName || "").trim().toLowerCase() === String(targetName || "").trim().toLowerCase();
+}
+
+function getObjectBookedMonths(noUrut, nama, tahun, includeSkrd = true) {
+  const booked = new Set();
+  if (!nama && (noUrut == null || String(noUrut).trim() === "")) return booked;
+  const thn = Number(tahun) || new Date().getFullYear();
+
+  state.pembayaran.forEach(p => {
+    const per = getPayPeriodeList(p);
+    if (per.tahun !== thn) return;
+    if (isSameObject(p.no_urut, p.nama_pembayar, noUrut, nama)) {
+      per.bulans.forEach(m => booked.add(Number(m)));
+    }
+  });
+
+  if (includeSkrd) {
+    state.skrd.forEach(s => {
+      const my = getSkrdMonthYear(s);
+      if (my.yr !== thn) return;
+      if (isSameObject(s.no_urut, s.nama, noUrut, nama)) {
+        const ms = Array.isArray(s.periode_bulans) && s.periode_bulans.length ? s.periode_bulans : [my.bln];
+        ms.forEach(m => booked.add(Number(m)));
+      }
+    });
+  }
+  return booked;
+}
+
+function renderMonthCheckboxes(containerId, clsName, selectedList, disabledSet = null) {
   const el = document.getElementById(containerId);
   if (!el) return;
   const set = new Set((selectedList || []).map(Number));
+  const dis = disabledSet instanceof Set ? disabledSet : new Set();
   const labels = ["", "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
   el.innerHTML = Array.from({ length: 12 }, (_, idx) => {
     const m = idx + 1;
-    const checked = set.has(m) ? "checked" : "";
-    return `<label class="flex items-center gap-1 px-1.5 py-1 rounded-lg bg-white border border-slate-200 cursor-pointer hover:border-emerald-500 text-[11px] font-medium select-none">
-      <input type="checkbox" value="${m}" class="${clsName} accent-emerald-700" ${checked} />
+    const isDis = dis.has(m);
+    const checked = (!isDis && set.has(m)) ? "checked" : "";
+    const disabledAttr = isDis ? "disabled" : "";
+    const cls = isDis
+      ? "flex items-center gap-1 px-1.5 py-1 rounded-lg bg-slate-200/80 border border-slate-200 text-slate-400 line-through cursor-not-allowed text-[11px] font-medium select-none"
+      : "flex items-center gap-1 px-1.5 py-1 rounded-lg bg-white border border-slate-200 cursor-pointer hover:border-emerald-500 text-[11px] font-medium select-none";
+    return `<label class="${cls}" title="${isDis ? 'Sudah ada SKRD / Pembayaran pada bulan ini' : ''}">
+      <input type="checkbox" value="${m}" class="${clsName} accent-emerald-700" ${checked} ${disabledAttr} />
       <span>${labels[m]}</span>
     </label>`;
   }).join("");
+}
+
+function refreshSkrdMonthAvailability(preferredMonths = null) {
+  const noU = document.getElementById("s-nourut").value;
+  const nama = document.getElementById("s-nama").value.trim();
+  const thn = Number(document.getElementById("s-tahun").value) || new Date().getFullYear();
+  const booked = getObjectBookedMonths(noU, nama, thn, true);
+  const curSelected = preferredMonths !== null ? preferredMonths : getCheckedMonths("s-bulan-grid");
+  const availSelected = curSelected.filter(m => !booked.has(m));
+  renderMonthCheckboxes("s-bulan-grid", "s-bln-cb", availSelected, booked);
+
+  const infoEl = document.getElementById("s-booked-info");
+  if (infoEl) {
+    if (booked.size > 0 && nama) {
+      const listTxt = Array.from(booked).sort((a, b) => a - b).map(m => NAMA_BULAN[m]).join(", ");
+      infoEl.textContent = `Terkunci (sudah ada SKRD / Pembayaran ${thn}): ${listTxt}`;
+      infoEl.classList.remove("hidden");
+    } else {
+      infoEl.classList.add("hidden");
+    }
+  }
+  recalcSkrdTotal();
 }
 
 function getCheckedMonths(containerId) {
@@ -1653,22 +1715,19 @@ function fillSkrdFromWajib(w) {
     document.getElementById("s-tahun").value = new Date().getFullYear();
   }
   const curMonths = getCheckedMonths("s-bulan-grid");
-  if (curMonths.length === 0) {
-    renderMonthCheckboxes("s-bulan-grid", "s-bln-cb", [new Date().getMonth() + 1]);
-  }
-  recalcSkrdTotal();
+  refreshSkrdMonthAvailability(curMonths.length ? curMonths : [new Date().getMonth() + 1]);
   switchTab("skrd");
 }
 
 document.getElementById("s-bulan-grid").addEventListener("change", recalcSkrdTotal);
 document.getElementById("s-tarif-bulan").addEventListener("input", recalcSkrdTotal);
+document.getElementById("s-tahun").addEventListener("input", () => refreshSkrdMonthAvailability());
+document.getElementById("s-nama").addEventListener("input", () => refreshSkrdMonthAvailability());
 document.getElementById("btn-s-bln-all").addEventListener("click", () => {
-  renderMonthCheckboxes("s-bulan-grid", "s-bln-cb", [1,2,3,4,5,6,7,8,9,10,11,12]);
-  recalcSkrdTotal();
+  refreshSkrdMonthAvailability([1,2,3,4,5,6,7,8,9,10,11,12]);
 });
 document.getElementById("btn-s-bln-clear").addEventListener("click", () => {
-  renderMonthCheckboxes("s-bulan-grid", "s-bln-cb", []);
-  recalcSkrdTotal();
+  refreshSkrdMonthAvailability([]);
 });
 
 document.getElementById("s-biaya").addEventListener("input", () => {
@@ -1798,6 +1857,12 @@ document.getElementById("btn-s-save").addEventListener("click", () => {
   const bulans = getCheckedMonths("s-bulan-grid");
   const tgl = document.getElementById("s-tanggal").value || new Date().toISOString().slice(0, 10);
   const yr = Number(document.getElementById("s-tahun").value) || Number(tgl.slice(0, 4)) || new Date().getFullYear();
+  const noUVal = document.getElementById("s-nourut").value;
+  const bookedCheck = getObjectBookedMonths(noUVal, nama, yr, true);
+  const conflictMonths = bulans.filter(m => bookedCheck.has(m));
+  if (conflictMonths.length > 0) {
+    return showToast(`Gagal: ${nama} sudah memiliki SKRD / Pembayaran pada bulan ${conflictMonths.map(m => NAMA_BULAN[m]).join(", ")} ${yr}!`, true);
+  }
   const noSkrd = document.getElementById("s-noskrd").value.trim() || `SKRD-${yr}-${String(state.skrd.length + 1).padStart(4, "0")}`;
   const newId = state.skrd.reduce((m, x) => Math.max(m, x.id), 0) + 1;
   state.skrd.push({
@@ -2013,7 +2078,8 @@ function applySelectedSkrdToPayment(skrdId) {
   document.getElementById("b-jenis").value = s.jenis_objek;
   document.getElementById("b-periode-tahun").value = s.tahun || new Date().getFullYear();
   const bulans = Array.isArray(s.periode_bulans) && s.periode_bulans.length ? s.periode_bulans : [getSkrdMonthYear(s).bln];
-  renderMonthCheckboxes("b-bulan-grid", "b-bln-cb", bulans);
+  const paidSet = getObjectBookedMonths(s.no_urut, s.nama, s.tahun || new Date().getFullYear(), false);
+  renderMonthCheckboxes("b-bulan-grid", "b-bln-cb", bulans.filter(m => !paidSet.has(m)), paidSet);
   document.getElementById("b-tarif-bulan").value = s.tarif_bulan || (bulans.length ? Math.round(s.biaya_pokok / bulans.length) : s.biaya_pokok);
   document.getElementById("b-pokok").value = s.biaya_pokok;
   recalcPayment();
@@ -2283,6 +2349,11 @@ document.getElementById("btn-b-save").addEventListener("click", () => {
   const bulans = getCheckedMonths("b-bulan-grid");
   const pBulans = bulans.length ? bulans : [Number(tgl.slice(5, 7)) || 1];
   const pTahun = Number(document.getElementById("b-periode-tahun").value) || Number(tgl.slice(0, 4)) || new Date().getFullYear();
+  const paidSetCheck = getObjectBookedMonths(document.getElementById("b-nourut").value, pembayar, pTahun, false);
+  const dupPay = pBulans.filter(m => paidSetCheck.has(m));
+  if (dupPay.length > 0) {
+    return showToast(`Gagal: Pembayaran ${pembayar} untuk bulan ${dupPay.map(m => NAMA_BULAN[m]).join(", ")} ${pTahun} sudah pernah diterbitkan!`, true);
+  }
 
   const newPayId = state.pembayaran.reduce((m, x) => Math.max(m, x.id), 0) + 1;
   state.pembayaran.push({
