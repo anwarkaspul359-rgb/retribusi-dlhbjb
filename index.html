@@ -1018,7 +1018,9 @@ function isWajibPaidForMonth(w, bulan, tahun) {
   return state.pembayaran.some(p => {
     const per = getPayPeriodeList(p);
     if (per.tahun !== tahun || !per.bulans.includes(bulan)) return false;
-    if (p.no_urut != null && Number(p.no_urut) === Number(w.no_urut)) return true;
+    if (p.no_urut != null && String(p.no_urut).trim() !== "") {
+      return Number(p.no_urut) === Number(w.no_urut);
+    }
     return String(p.nama_pembayar || "").trim().toLowerCase() === w.nama.trim().toLowerCase();
   });
 }
@@ -2048,15 +2050,16 @@ function getRekapanRows() {
     const per = getPayPeriodeList(p);
     if (per.tahun !== tahun) return;
     per.bulans.forEach(m => {
-      if (p.no_urut != null) {
-        const k = String(p.no_urut);
+      if (p.no_urut != null && String(p.no_urut).trim() !== "") {
+        const k = String(Number(p.no_urut));
         payByNo[k] = payByNo[k] || {};
         payByNo[k][m] = p;
-      }
-      const nm = String(p.nama_pembayar || "").trim().toLowerCase();
-      if (nm) {
-        payByName[nm] = payByName[nm] || {};
-        payByName[nm][m] = p;
+      } else {
+        const nm = String(p.nama_pembayar || "").trim().toLowerCase();
+        if (nm) {
+          payByName[nm] = payByName[nm] || {};
+          payByName[nm][m] = p;
+        }
       }
     });
   });
@@ -2066,7 +2069,7 @@ function getRekapanRows() {
     if (q && !(w.nama.toLowerCase().includes(q) || w.alamat.toLowerCase().includes(q) || w.jenis_retribusi.toLowerCase().includes(q) || String(w.no_urut).includes(q))) {
       return;
     }
-    const mMap = Object.assign({}, payByName[w.nama.trim().toLowerCase()] || {}, payByNo[String(w.no_urut)] || {});
+    const mMap = Object.assign({}, payByName[w.nama.trim().toLowerCase()] || {}, payByNo[String(Number(w.no_urut))] || {});
     let paidCount = 0;
     const seenPayIds = new Set();
     let totalPaid = 0;
