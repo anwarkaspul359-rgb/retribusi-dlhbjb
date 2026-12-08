@@ -190,22 +190,44 @@
     </div>
   </section>
 
-  <!-- Navigation Tabs -->
-  <nav class="max-w-7xl w-full mx-auto px-4 sm:px-6 mt-4">
-    <div class="bg-white p-1.5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-wrap gap-1.5" id="nav-tabs">
-      <button data-tab="data-lengkap" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-700 text-white shadow-sm">Data Wajib</button>
-      <button data-tab="pendataan" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900">Pendataan</button>
-      <button data-tab="skrd" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900">SKRD</button>
-      <button data-tab="histori-skrd" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900">Histori SKRD</button>
-      <button data-tab="pembayaran" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900">Pembayaran</button>
-      <button data-tab="rekapan" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900">Rekapan Bulanan</button>
-      <button data-tab="akun" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900">Akun &amp; Log</button>
-      <button data-tab="tarif" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900">Pengaturan</button>
-    </div>
-  </nav>
+  <!-- Workspace: Sidebar Kiri + Main Content -->
+  <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row gap-4 flex-1 items-start">
 
-  <!-- Main Content -->
-  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 flex-1">
+    <!-- Sidebar Menu -->
+    <aside class="w-full lg:w-56 shrink-0 lg:sticky lg:top-4">
+      <div class="bg-white p-2 rounded-2xl border border-slate-200/80 shadow-sm">
+        <div class="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Menu Utama</div>
+        <nav class="grid grid-cols-2 sm:grid-cols-4 lg:flex lg:flex-col gap-1" id="nav-tabs">
+          <button data-tab="data-lengkap" class="tab-btn w-full text-left flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-700 text-white shadow-sm">
+            <i data-lucide="database" class="w-4 h-4 shrink-0"></i><span class="tab-label">Data Wajib</span>
+          </button>
+          <button data-tab="pendataan" class="tab-btn w-full text-left flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+            <i data-lucide="clipboard-list" class="w-4 h-4 shrink-0"></i><span class="tab-label">Pendataan</span>
+          </button>
+          <button data-tab="skrd" class="tab-btn w-full text-left flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+            <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i><span class="tab-label">SKRD</span>
+          </button>
+          <button data-tab="histori-skrd" class="tab-btn w-full text-left flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+            <i data-lucide="history" class="w-4 h-4 shrink-0"></i><span class="tab-label">Histori SKRD</span>
+          </button>
+          <button data-tab="pembayaran" class="tab-btn w-full text-left flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+            <i data-lucide="credit-card" class="w-4 h-4 shrink-0"></i><span class="tab-label">Pembayaran</span>
+          </button>
+          <button data-tab="rekapan" class="tab-btn w-full text-left flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+            <i data-lucide="calendar-check" class="w-4 h-4 shrink-0"></i><span class="tab-label">Rekapan Bulanan</span>
+          </button>
+          <button data-tab="akun" class="tab-btn w-full text-left flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+            <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i><span class="tab-label">Akun &amp; Log</span>
+          </button>
+          <button data-tab="tarif" class="tab-btn w-full text-left flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+            <i data-lucide="settings" class="w-4 h-4 shrink-0"></i><span class="tab-label">Pengaturan</span>
+          </button>
+        </nav>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 min-w-0 w-full">
 
     <!-- TAB 1: DATA WAJIB RETRIBUSI -->
     <section id="tab-data-lengkap" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -984,7 +1006,8 @@
       </div>
     </section>
 
-  </main>
+    </main>
+  </div>
 
   </div>
 
@@ -1333,7 +1356,7 @@ function switchTab(tabName) {
   document.getElementById("tab-" + tabName).classList.remove("hidden");
   document.querySelectorAll(".tab-btn").forEach(b => {
     const active = b.dataset.tab === tabName;
-    b.className = "tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold " +
+    b.className = "tab-btn w-full text-left flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold " +
       (active ? "bg-emerald-700 text-white shadow-sm" : "bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900");
   });
 }
@@ -3421,7 +3444,11 @@ function applyAuthUI() {
       logCard.classList.toggle("lg:col-span-8", admin);
       logCard.classList.toggle("lg:col-span-12", !admin);
     }
-    if (akunTabBtn) akunTabBtn.textContent = admin ? "Akun & Log" : "Log Aktivitas";
+    if (akunTabBtn) {
+      const lbl = akunTabBtn.querySelector(".tab-label");
+      if (lbl) lbl.textContent = admin ? "Akun & Log" : "Log Aktivitas";
+      else akunTabBtn.textContent = admin ? "Akun & Log" : "Log Aktivitas";
+    }
 
     renderAccountList();
     renderLogsTable();
