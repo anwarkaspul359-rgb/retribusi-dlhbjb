@@ -79,18 +79,92 @@
   </div>
 
   <!-- App Shell (tersembunyi sebelum login) -->
-  <div id="app-shell" class="hidden min-h-screen flex-col">
+  <div id="app-shell" class="hidden min-h-screen flex-row bg-slate-50">
 
-  <!-- Header -->
-  <header class="bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-900 text-white shadow-lg">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-      <div class="flex items-center gap-3.5">
-        <div class="w-12 h-12 rounded-2xl bg-white flex items-center justify-center shrink-0 p-1 shadow-sm">
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 hidden lg:hidden"></div>
+
+  <!-- Gemini-style Full-Height Left Sidebar -->
+  <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-200 flex flex-col border-r border-slate-800 transform -translate-x-full lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen transition-all duration-200 shrink-0">
+    <!-- Sidebar Brand & Toggle -->
+    <div class="px-4 py-4 flex items-center justify-between gap-2 border-b border-slate-800/80">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-white flex items-center justify-center shrink-0 p-1 shadow-sm">
           <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Lambang_Kota_Banjarbaru.svg/1920px-Lambang_Kota_Banjarbaru.svg.png" alt="Logo Kota Banjarbaru" class="w-full h-full object-contain" onerror="this.onerror=null;this.src=LOGO_BANJARBARU_FALLBACK;" />
         </div>
-        <div>
-          <h1 id="hdr-instansi" class="text-base sm:text-lg font-extrabold tracking-tight">PEMERINTAH KOTA BANJARBARU — DINAS LINGKUNGAN HIDUP</h1>
-          <p class="text-emerald-200/90 text-xs">Sistem Pengelolaan Retribusi Pelayanan Persampahan/Kebersihan, SKRD &amp; Pembayaran</p>
+        <div class="sidebar-text min-w-0">
+          <div class="text-sm font-extrabold text-white tracking-tight truncate">DLH Banjarbaru</div>
+          <div class="text-[10px] text-emerald-400 font-semibold truncate">Retribusi Daerah</div>
+        </div>
+      </div>
+      <button id="btn-sidebar-collapse" type="button" title="Ciutkan / Lebarkan Menu" class="hidden lg:flex w-8 h-8 rounded-lg items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 shrink-0">
+        <i data-lucide="panel-left" class="w-4 h-4"></i>
+      </button>
+      <button id="btn-sidebar-close" type="button" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 shrink-0">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <div class="flex-1 overflow-y-auto px-3 py-4 space-y-4">
+      <nav id="nav-tabs" class="space-y-1">
+        <div class="sidebar-text px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">Data Master</div>
+        <button data-tab="data-lengkap" title="Data Wajib" class="tab-btn w-full text-left flex items-center gap-3 px-3.5 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-emerald-700 text-white shadow-sm">
+          <i data-lucide="database" class="w-4 h-4 shrink-0"></i><span class="sidebar-text tab-label truncate">Data Wajib</span>
+        </button>
+        <button data-tab="pendataan" title="Pendataan" class="tab-btn w-full text-left flex items-center gap-3 px-3.5 py-2.5 rounded-full text-xs sm:text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white">
+          <i data-lucide="clipboard-list" class="w-4 h-4 shrink-0"></i><span class="sidebar-text tab-label truncate">Pendataan</span>
+        </button>
+
+        <div class="sidebar-text px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">Retribusi &amp; Kas</div>
+        <button data-tab="skrd" title="SKRD" class="tab-btn w-full text-left flex items-center gap-3 px-3.5 py-2.5 rounded-full text-xs sm:text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white">
+          <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i><span class="sidebar-text tab-label truncate">SKRD</span>
+        </button>
+        <button data-tab="histori-skrd" title="Histori SKRD" class="tab-btn w-full text-left flex items-center gap-3 px-3.5 py-2.5 rounded-full text-xs sm:text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white">
+          <i data-lucide="history" class="w-4 h-4 shrink-0"></i><span class="sidebar-text tab-label truncate">Histori SKRD</span>
+        </button>
+        <button data-tab="pembayaran" title="Pembayaran" class="tab-btn w-full text-left flex items-center gap-3 px-3.5 py-2.5 rounded-full text-xs sm:text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white">
+          <i data-lucide="credit-card" class="w-4 h-4 shrink-0"></i><span class="sidebar-text tab-label truncate">Pembayaran</span>
+        </button>
+        <button data-tab="rekapan" title="Rekapan Bulanan" class="tab-btn w-full text-left flex items-center gap-3 px-3.5 py-2.5 rounded-full text-xs sm:text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white">
+          <i data-lucide="calendar-check" class="w-4 h-4 shrink-0"></i><span class="sidebar-text tab-label truncate">Rekapan Bulanan</span>
+        </button>
+
+        <div class="sidebar-text px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">Sistem</div>
+        <button data-tab="akun" title="Akun & Log" class="tab-btn w-full text-left flex items-center gap-3 px-3.5 py-2.5 rounded-full text-xs sm:text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white">
+          <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i><span class="sidebar-text tab-label truncate">Akun &amp; Log</span>
+        </button>
+        <button data-tab="tarif" title="Pengaturan" class="tab-btn w-full text-left flex items-center gap-3 px-3.5 py-2.5 rounded-full text-xs sm:text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white">
+          <i data-lucide="settings" class="w-4 h-4 shrink-0"></i><span class="sidebar-text tab-label truncate">Pengaturan</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Sidebar Bottom User Profile -->
+    <div class="p-3 border-t border-slate-800/80">
+      <div class="flex items-center gap-2.5 px-2 py-1.5 rounded-xl bg-white/5">
+        <div id="sidebar-user-avatar" class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-extrabold shrink-0">A</div>
+        <div class="sidebar-text min-w-0 flex-1">
+          <div id="sidebar-user-name" class="text-xs font-bold text-white truncate">Petugas</div>
+          <div id="sidebar-user-role" class="text-[10px] text-slate-400 truncate">DLH Banjarbaru</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Main Content Column -->
+  <div class="flex-1 min-w-0 flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-900 text-white shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="btn-mobile-sidebar" type="button" class="lg:hidden w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center shrink-0">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <div class="min-w-0">
+          <h1 id="hdr-instansi" class="text-sm sm:text-base font-extrabold tracking-tight truncate">PEMERINTAH KOTA BANJARBARU — DINAS LINGKUNGAN HIDUP</h1>
+          <p class="text-emerald-200/90 text-[11px] truncate">Sistem Pengelolaan Retribusi Pelayanan Persampahan/Kebersihan, SKRD &amp; Pembayaran</p>
         </div>
       </div>
       <div class="relative" id="user-menu-wrap">
@@ -190,44 +264,8 @@
     </div>
   </section>
 
-  <!-- Workspace: Sidebar Kiri + Main Content -->
-  <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row gap-4 flex-1 items-start">
-
-    <!-- Sidebar Menu -->
-    <aside class="w-full lg:w-56 shrink-0 lg:sticky lg:top-4">
-      <div class="bg-white p-2 rounded-2xl border border-slate-200/80 shadow-sm">
-        <div class="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Menu Utama</div>
-        <nav class="grid grid-cols-2 sm:grid-cols-4 lg:flex lg:flex-col gap-1" id="nav-tabs">
-          <button data-tab="data-lengkap" class="tab-btn w-full text-left flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-700 text-white shadow-sm">
-            <i data-lucide="database" class="w-4 h-4 shrink-0"></i><span class="tab-label">Data Wajib</span>
-          </button>
-          <button data-tab="pendataan" class="tab-btn w-full text-left flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900">
-            <i data-lucide="clipboard-list" class="w-4 h-4 shrink-0"></i><span class="tab-label">Pendataan</span>
-          </button>
-          <button data-tab="skrd" class="tab-btn w-full text-left flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900">
-            <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i><span class="tab-label">SKRD</span>
-          </button>
-          <button data-tab="histori-skrd" class="tab-btn w-full text-left flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900">
-            <i data-lucide="history" class="w-4 h-4 shrink-0"></i><span class="tab-label">Histori SKRD</span>
-          </button>
-          <button data-tab="pembayaran" class="tab-btn w-full text-left flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900">
-            <i data-lucide="credit-card" class="w-4 h-4 shrink-0"></i><span class="tab-label">Pembayaran</span>
-          </button>
-          <button data-tab="rekapan" class="tab-btn w-full text-left flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900">
-            <i data-lucide="calendar-check" class="w-4 h-4 shrink-0"></i><span class="tab-label">Rekapan Bulanan</span>
-          </button>
-          <button data-tab="akun" class="tab-btn w-full text-left flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900">
-            <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i><span class="tab-label">Akun &amp; Log</span>
-          </button>
-          <button data-tab="tarif" class="tab-btn w-full text-left flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900">
-            <i data-lucide="settings" class="w-4 h-4 shrink-0"></i><span class="tab-label">Pengaturan</span>
-          </button>
-        </nav>
-      </div>
-    </aside>
-
-    <!-- Main Content -->
-    <main class="flex-1 min-w-0 w-full">
+  <!-- Main Content -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 flex-1">
 
     <!-- TAB 1: DATA WAJIB RETRIBUSI -->
     <section id="tab-data-lengkap" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -1356,9 +1394,10 @@ function switchTab(tabName) {
   document.getElementById("tab-" + tabName).classList.remove("hidden");
   document.querySelectorAll(".tab-btn").forEach(b => {
     const active = b.dataset.tab === tabName;
-    b.className = "tab-btn w-full text-left flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold " +
-      (active ? "bg-emerald-700 text-white shadow-sm" : "bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900");
+    b.className = "tab-btn w-full text-left flex items-center gap-3 px-3.5 py-2.5 rounded-full text-xs sm:text-sm " +
+      (active ? "font-semibold bg-emerald-700 text-white shadow-sm" : "font-medium text-slate-300 hover:bg-white/10 hover:text-white");
   });
+  if (typeof closeMobileSidebar === "function") closeMobileSidebar();
 }
 
 document.getElementById("nav-tabs").addEventListener("click", (e) => {
@@ -3434,6 +3473,12 @@ function applyAuthUI() {
     const uObj = getCurrentUserObj();
     const admin = isAdminUser();
     document.getElementById("lbl-current-user").textContent = `${uObj.fullname || uObj.username} (@${uObj.username})`;
+    const sbName = document.getElementById("sidebar-user-name");
+    const sbRole = document.getElementById("sidebar-user-role");
+    const sbAv = document.getElementById("sidebar-user-avatar");
+    if (sbName) sbName.textContent = uObj.fullname || uObj.username;
+    if (sbRole) sbRole.textContent = uObj.role || "Petugas";
+    if (sbAv) sbAv.textContent = String(uObj.fullname || uObj.username || "P").trim().charAt(0).toUpperCase();
     document.getElementById("btn-w-delete").classList.toggle("hidden", !admin);
     document.getElementById("btn-reset-all").classList.toggle("hidden", !admin);
     const accCard = document.getElementById("acc-manage-card");
@@ -3597,6 +3642,29 @@ document.addEventListener("click", (e) => {
 
 document.getElementById("user-menu-dropdown").addEventListener("click", (e) => {
   if (e.target.closest("button")) toggleUserMenu(false);
+});
+
+function openMobileSidebar() {
+  const sb = document.getElementById("app-sidebar");
+  const bd = document.getElementById("sidebar-backdrop");
+  if (sb) sb.classList.remove("-translate-x-full");
+  if (bd) bd.classList.remove("hidden");
+}
+function closeMobileSidebar() {
+  const sb = document.getElementById("app-sidebar");
+  const bd = document.getElementById("sidebar-backdrop");
+  if (sb) sb.classList.add("-translate-x-full");
+  if (bd) bd.classList.add("hidden");
+}
+document.getElementById("btn-mobile-sidebar").addEventListener("click", openMobileSidebar);
+document.getElementById("btn-sidebar-close").addEventListener("click", closeMobileSidebar);
+document.getElementById("sidebar-backdrop").addEventListener("click", closeMobileSidebar);
+document.getElementById("btn-sidebar-collapse").addEventListener("click", () => {
+  const sb = document.getElementById("app-sidebar");
+  if (!sb) return;
+  const collapsed = sb.classList.toggle("w-20");
+  sb.classList.toggle("w-64", !collapsed);
+  sb.querySelectorAll(".sidebar-text").forEach(el => el.classList.toggle("hidden", collapsed));
 });
 
 document.getElementById("btn-sync-now").addEventListener("click", () => syncFromCloud(true));
