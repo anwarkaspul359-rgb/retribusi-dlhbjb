@@ -482,7 +482,7 @@
               <option value="7">Juli</option><option value="8">Agustus</option><option value="9">September</option>
               <option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option>
             </select>
-            <input id="skrd-filter-tahun" type="number" class="w-20 px-2.5 py-1.5 border border-slate-300 rounded-lg font-semibold" />
+            <select id="skrd-filter-tahun" class="px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-semibold"><option value="all">Semua Tahun</option></select>
           </div>
         </div>
         <div class="grid grid-cols-3 gap-2.5 text-xs">
@@ -1598,9 +1598,7 @@ document.getElementById("btn-w-delete").addEventListener("click", () => {
     state.wajib = state.wajib.filter(x => x.id !== idVal);
     addLog("DATA", `Menghapus wajib retribusi: ${delTarget ? delTarget.nama : idVal}`);
     saveState();
-    setupWilayahCascade("w-kec", "w-kel");
-setupWilayahCascade("p-kec", "p-kel");
-clearWajibForm();
+    clearWajibForm();
     refreshAll();
     showToast("Data berhasil dihapus.");
   });
@@ -1933,13 +1931,28 @@ function getSkrdMonthYear(s) {
   return { bln, yr };
 }
 
+function populateSkrdFilterYears() {
+  const sel = document.getElementById("skrd-filter-tahun");
+  if (!sel) return;
+  const curVal = sel.value || "all";
+  const years = new Set([new Date().getFullYear()]);
+  state.skrd.forEach(s => years.add(getSkrdMonthYear(s).yr));
+  state.pembayaran.forEach(p => years.add(getPayPeriodeList(p).tahun));
+  const sorted = Array.from(years).sort((a, b) => b - a);
+  sel.innerHTML = `<option value="all">Semua Tahun</option>` + sorted.map(y => `<option value="${y}">${y}</option>`).join("");
+  if (curVal === "all" || sorted.includes(Number(curVal))) sel.value = curVal;
+  else sel.value = "all";
+}
+
 function renderSkrdTable() {
+  populateSkrdFilterYears();
   const fBln = document.getElementById("skrd-filter-bulan")?.value || "all";
-  const fThn = Number(document.getElementById("skrd-filter-tahun")?.value) || new Date().getFullYear();
+  const fThnRaw = document.getElementById("skrd-filter-tahun")?.value || "all";
+  const fThn = fThnRaw === "all" ? "all" : Number(fThnRaw);
 
   const filteredSkrd = state.skrd.filter(s => {
     const my = getSkrdMonthYear(s);
-    if (my.yr !== fThn) return false;
+    if (fThn !== "all" && my.yr !== fThn) return false;
     if (fBln !== "all") {
       const mNum = Number(fBln);
       const hasInPeriod = Array.isArray(s.periode_bulans) && s.periode_bulans.length
@@ -1954,7 +1967,7 @@ function renderSkrdTable() {
   const terimaSum = state.pembayaran.filter(p => {
     if (!isPayVerified(p)) return false;
     const per = getPayPeriodeList(p);
-    if (per.tahun !== fThn) return false;
+    if (fThn !== "all" && per.tahun !== fThn) return false;
     if (fBln !== "all" && !per.bulans.includes(Number(fBln))) return false;
     return true;
   }).reduce((acc, p) => acc + (Number(p.total_bayar) || 0), 0);
@@ -1995,7 +2008,7 @@ function renderSkrdTable() {
 }
 
 document.getElementById("skrd-filter-bulan").addEventListener("change", renderSkrdTable);
-document.getElementById("skrd-filter-tahun").addEventListener("input", renderSkrdTable);
+document.getElementById("skrd-filter-tahun").addEventListener("change", renderSkrdTable);
 
 let selectedSkrdId = null;
 document.getElementById("tbody-skrd").addEventListener("click", (e) => {
@@ -2077,7 +2090,7 @@ document.getElementById("btn-s-save").addEventListener("click", () => {
   selectedSkrdId = newId;
   const fTahunEl = document.getElementById("skrd-filter-tahun");
   const fBulanEl = document.getElementById("skrd-filter-bulan");
-  if (fTahunEl) fTahunEl.value = String(yr);
+  if (fTahunEl && fTahunEl.value !== "all" && fTahunEl.value !== String(yr)) fTahunEl.value = "all";
   if (fBulanEl && fBulanEl.value !== "all") {
     const fM = Number(fBulanEl.value);
     const matchesFilter = bulans.length ? bulans.includes(fM) : (Number(tgl.slice(5, 7)) === fM);
@@ -3163,27 +3176,41 @@ function renderDashChart() {
     dashChartInstance.destroy();
   }
   dashChartInstance = new Chart(canvas.getContext("2d"), {
-    type: "bar",
+    type: "line",
     data: {
       labels,
       datasets: [
         {
           label: `Penerimaan Terverifikasi (${yr})`,
           data: terimaArr,
-          backgroundColor: "rgba(5, 150, 105, 0.85)",
-          borderRadius: 6
+          borderColor: "rgb(5, 150, 105)",
+          backgroundColor: "rgba(5, 150, 105, 0.14)",
+          borderWidth: 2.5,
+          tension: 0.3,
+          fill: true,
+          pointRadius: 4,
+          pointHoverRadius: 6,
+          pointBackgroundColor: "rgb(5, 150, 105)"
         },
         {
           label: `Potensi SKRD (${yr})`,
           data: potensiArr,
-          backgroundColor: "rgba(245, 158, 11, 0.45)",
-          borderRadius: 6
+          borderColor: "rgb(217, 119, 6)",
+          backgroundColor: "rgba(245, 158, 11, 0.10)",
+          borderWidth: 2.5,
+          borderDash: [5, 4],
+          tension: 0.3,
+          fill: true,
+          pointRadius: 4,
+          pointHoverRadius: 6,
+          pointBackgroundColor: "rgb(217, 119, 6)"
         }
       ]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
       plugins: {
         legend: { position: "top", labels: { boxWidth: 12, font: { size: 11 } } },
         tooltip: {
@@ -3513,10 +3540,12 @@ document.getElementById("s-tanggal").value = todayStr;
 document.getElementById("b-tanggal").value = todayStr;
 document.getElementById("s-tahun").value = String(new Date().getFullYear());
 document.getElementById("skrd-filter-bulan").value = "all";
-document.getElementById("skrd-filter-tahun").value = String(new Date().getFullYear());
+document.getElementById("skrd-filter-tahun").value = "all";
 document.getElementById("b-periode-tahun").value = "";
 setPaymentPeriodeDisplay([], "");
 renderMonthCheckboxes("s-bulan-grid", "s-bln-cb", [new Date().getMonth() + 1]);
+setupWilayahCascade("w-kec", "w-kel");
+setupWilayahCascade("p-kec", "p-kel");
 clearWajibForm();
 refreshAll();
 recalcPayment();
