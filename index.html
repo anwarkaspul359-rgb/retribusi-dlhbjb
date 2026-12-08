@@ -75,9 +75,6 @@
           <span>Masuk Aplikasi</span>
         </button>
       </form>
-      <div class="mt-6 pt-4 border-t border-slate-200/80 text-[11px] text-slate-500 text-center">
-        Akun awal: <span class="font-mono font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">admin</span> / <span class="font-mono font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">dlh2026</span>
-      </div>
     </div>
   </div>
 
@@ -610,22 +607,16 @@
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block font-semibold text-slate-700 mb-1">Tarif / Bulan (Rp)</label>
-              <input id="b-tarif-bulan" type="number" value="0" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+              <input id="b-tarif-bulan" type="number" value="0" readonly class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-slate-100 text-slate-600" />
             </div>
             <div>
               <label class="block font-semibold text-slate-700 mb-1">Periode Tahun</label>
-              <input id="b-periode-tahun" type="number" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+              <input id="b-periode-tahun" type="number" readonly class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-slate-100 text-slate-600" />
             </div>
           </div>
           <div>
-            <div class="flex items-center justify-between mb-1">
-              <label class="block font-semibold text-slate-700">Bulan yang Dibayar (Bisa Pilih Banyak)</label>
-              <div class="flex gap-1.5 text-[10px]">
-                <button type="button" id="btn-b-bln-all" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Semua</button>
-                <button type="button" id="btn-b-bln-clear" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Kosongkan</button>
-              </div>
-            </div>
-            <div id="b-bulan-grid" class="grid grid-cols-4 sm:grid-cols-6 gap-1.5 p-2 rounded-xl bg-slate-50 border border-slate-200"></div>
+            <label class="block font-semibold text-slate-700 mb-1">Periode Bulan (Mengikuti SKRD)</label>
+            <input id="b-periode-label" type="text" readonly placeholder="Otomatis mengikuti SKRD yang dipilih" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-slate-100 text-slate-700 font-semibold" />
           </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Dari Nama (Pembayar) *</label>
@@ -1153,6 +1144,8 @@ async function syncFromCloud(showNotice = false) {
     if (parsed && Array.isArray(parsed.wajib) && parsed.wajib.length > 0) {
       const keepUrl = getGsheetUrl();
       state = Object.assign(defaultState(), parsed);
+      if (!Array.isArray(state.skrd)) state.skrd = [];
+      if (!Array.isArray(state.pembayaran)) state.pembayaran = [];
       if (!state.settings.gsheet_url) state.settings.gsheet_url = keepUrl;
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
       refreshAll();
@@ -1782,8 +1775,9 @@ function renderSkrdTable() {
   const tbody = document.getElementById("tbody-skrd");
   tbody.innerHTML = filteredSkrd.slice().reverse().map(s => {
     const perTxt = s.periode_bulans && s.periode_bulans.length ? formatMonthsLabel(s.periode_bulans, s.tahun) : String(s.tahun || '');
+    const isSel = Number(s.id) === Number(selectedSkrdId);
     return `
-    <tr class="hover:bg-slate-50">
+    <tr class="hover:bg-slate-50 ${isSel ? 'bg-emerald-50/70' : ''}">
       <td class="px-3 py-2 font-mono font-semibold">${esc(s.no_skrd)}</td>
       <td class="px-3 py-2">${esc(s.tanggal_skrd)}</td>
       <td class="px-3 py-2 font-semibold">${esc(s.nama)}</td>
@@ -1802,9 +1796,9 @@ function renderSkrdTable() {
       </td>
     </tr>
   `;
-  }).join("");
+  }).join("") || `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Belum ada SKRD pada filter bulan/tahun ini.</td></tr>`;
   if (!document.getElementById("s-noskrd").value) {
-    const yr = new Date().getFullYear();
+    const yr = Number(document.getElementById("s-tahun").value) || new Date().getFullYear();
     document.getElementById("s-noskrd").value = `SKRD-${yr}-${String(state.skrd.length + 1).padStart(4, "0")}`;
   }
 }
@@ -1863,8 +1857,9 @@ document.getElementById("btn-s-save").addEventListener("click", () => {
   if (conflictMonths.length > 0) {
     return showToast(`Gagal: ${nama} sudah memiliki SKRD / Pembayaran pada bulan ${conflictMonths.map(m => NAMA_BULAN[m]).join(", ")} ${yr}!`, true);
   }
+  state.skrd = state.skrd || [];
   const noSkrd = document.getElementById("s-noskrd").value.trim() || `SKRD-${yr}-${String(state.skrd.length + 1).padStart(4, "0")}`;
-  const newId = state.skrd.reduce((m, x) => Math.max(m, x.id), 0) + 1;
+  const newId = state.skrd.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0) + 1;
   state.skrd.push({
     id: newId,
     no_skrd: noSkrd,
@@ -1886,8 +1881,18 @@ document.getElementById("btn-s-save").addEventListener("click", () => {
   const perInfo = bulans.length ? ` [${formatMonthsLabel(bulans, yr)}]` : "";
   addLog("SKRD", `Menerbitkan ${noSkrd} a.n. ${nama}${perInfo} (${formatRp(biaya)})`);
   selectedSkrdId = newId;
+  const fTahunEl = document.getElementById("skrd-filter-tahun");
+  const fBulanEl = document.getElementById("skrd-filter-bulan");
+  if (fTahunEl) fTahunEl.value = String(yr);
+  if (fBulanEl && fBulanEl.value !== "all") {
+    const fM = Number(fBulanEl.value);
+    const matchesFilter = bulans.length ? bulans.includes(fM) : (Number(tgl.slice(5, 7)) === fM);
+    if (!matchesFilter) fBulanEl.value = "all";
+  }
+  document.getElementById("s-noskrd").value = `SKRD-${yr}-${String(state.skrd.length + 1).padStart(4, "0")}`;
   saveState();
   refreshAll();
+  refreshSkrdMonthAvailability([]);
   showToast(`SKRD ${noSkrd} berhasil disimpan.`);
 });
 
@@ -2004,13 +2009,16 @@ document.getElementById("btn-s-topay").addEventListener("click", () => {
 });
 
 // TAB 4: PEMBAYARAN
-function recalcPaymentFromMonths() {
-  const tarif = Number(document.getElementById("b-tarif-bulan").value) || 0;
-  const bulans = getCheckedMonths("b-bulan-grid");
-  if (bulans.length > 0 && tarif > 0) {
-    document.getElementById("b-pokok").value = tarif * bulans.length;
+let currentPayBulans = [];
+
+function setPaymentPeriodeDisplay(bulans, tahun) {
+  currentPayBulans = Array.isArray(bulans) ? bulans.map(Number).filter(Boolean) : [];
+  const lblEl = document.getElementById("b-periode-label");
+  if (lblEl) {
+    lblEl.value = currentPayBulans.length
+      ? `${formatMonthsLabel(currentPayBulans, tahun)} (${currentPayBulans.length} Bulan)`
+      : (tahun ? String(tahun) : "");
   }
-  recalcPayment();
 }
 
 function recalcPayment() {
@@ -2022,17 +2030,6 @@ function recalcPayment() {
   document.getElementById("b-total").value = formatRp(total);
   document.getElementById("b-terbilang").value = terbilang(total);
 }
-
-document.getElementById("b-bulan-grid").addEventListener("change", recalcPaymentFromMonths);
-document.getElementById("b-tarif-bulan").addEventListener("input", recalcPaymentFromMonths);
-document.getElementById("btn-b-bln-all").addEventListener("click", () => {
-  renderMonthCheckboxes("b-bulan-grid", "b-bln-cb", [1,2,3,4,5,6,7,8,9,10,11,12]);
-  recalcPaymentFromMonths();
-});
-document.getElementById("btn-b-bln-clear").addEventListener("click", () => {
-  renderMonthCheckboxes("b-bulan-grid", "b-bln-cb", []);
-  recalcPaymentFromMonths();
-});
 
 document.getElementById("b-pokok").addEventListener("input", recalcPayment);
 document.getElementById("b-bulan").addEventListener("input", recalcPayment);
@@ -2063,8 +2060,9 @@ function applySelectedSkrdToPayment(skrdId) {
     document.getElementById("b-pembayar").value = "";
     document.getElementById("b-jenis").value = "";
     document.getElementById("b-tarif-bulan").value = 0;
+    document.getElementById("b-periode-tahun").value = "";
     document.getElementById("b-pokok").value = 0;
-    renderMonthCheckboxes("b-bulan-grid", "b-bln-cb", []);
+    setPaymentPeriodeDisplay([], "");
     recalcPayment();
     if (saveBtn) {
       saveBtn.disabled = true;
@@ -2077,9 +2075,8 @@ function applySelectedSkrdToPayment(skrdId) {
   document.getElementById("b-pembayar").value = s.nama;
   document.getElementById("b-jenis").value = s.jenis_objek;
   document.getElementById("b-periode-tahun").value = s.tahun || new Date().getFullYear();
-  const bulans = Array.isArray(s.periode_bulans) && s.periode_bulans.length ? s.periode_bulans : [getSkrdMonthYear(s).bln];
-  const paidSet = getObjectBookedMonths(s.no_urut, s.nama, s.tahun || new Date().getFullYear(), false);
-  renderMonthCheckboxes("b-bulan-grid", "b-bln-cb", bulans.filter(m => !paidSet.has(m)), paidSet);
+  const bulans = Array.isArray(s.periode_bulans) && s.periode_bulans.length ? s.periode_bulans.map(Number) : [getSkrdMonthYear(s).bln];
+  setPaymentPeriodeDisplay(bulans, s.tahun || new Date().getFullYear());
   document.getElementById("b-tarif-bulan").value = s.tarif_bulan || (bulans.length ? Math.round(s.biaya_pokok / bulans.length) : s.biaya_pokok);
   document.getElementById("b-pokok").value = s.biaya_pokok;
   recalcPayment();
@@ -2257,7 +2254,7 @@ document.getElementById("tbody-pembayaran").addEventListener("click", (e) => {
   document.getElementById("b-tanggal").value = p.tanggal_bayar;
   const per = getPayPeriodeList(p);
   document.getElementById("b-periode-tahun").value = String(per.tahun);
-  renderMonthCheckboxes("b-bulan-grid", "b-bln-cb", per.bulans);
+  setPaymentPeriodeDisplay(per.bulans, per.tahun);
   document.getElementById("b-tarif-bulan").value = per.bulans.length ? Math.round(p.biaya_pokok / per.bulans.length) : p.biaya_pokok;
   document.getElementById("b-pokok").value = p.biaya_pokok;
   document.getElementById("b-bulan").value = p.lama_jatuh_tempo_bulan;
@@ -2346,9 +2343,9 @@ document.getElementById("btn-b-save").addEventListener("click", () => {
   const tgl = document.getElementById("b-tanggal").value || new Date().toISOString().slice(0, 10);
   const noBukti = document.getElementById("b-nobukti").value.trim() || `BKT-${new Date().getFullYear()}-${String(state.pembayaran.length + 1).padStart(4, "0")}`;
   const skrdId = Number(document.getElementById("b-skrd-id").value) || null;
-  const bulans = getCheckedMonths("b-bulan-grid");
-  const pBulans = bulans.length ? bulans : [Number(tgl.slice(5, 7)) || 1];
-  const pTahun = Number(document.getElementById("b-periode-tahun").value) || Number(tgl.slice(0, 4)) || new Date().getFullYear();
+  const skrdBulans = Array.isArray(validSkrd.periode_bulans) && validSkrd.periode_bulans.length ? validSkrd.periode_bulans.map(Number) : [getSkrdMonthYear(validSkrd).bln];
+  const pBulans = currentPayBulans.length ? currentPayBulans.slice() : skrdBulans;
+  const pTahun = Number(document.getElementById("b-periode-tahun").value) || validSkrd.tahun || Number(tgl.slice(0, 4)) || new Date().getFullYear();
   const paidSetCheck = getObjectBookedMonths(document.getElementById("b-nourut").value, pembayar, pTahun, false);
   const dupPay = pBulans.filter(m => paidSetCheck.has(m));
   if (dupPay.length > 0) {
@@ -2409,7 +2406,7 @@ document.getElementById("btn-b-print").addEventListener("click", () => {
   const bulan = Math.max(0, Number(document.getElementById("b-bulan").value) || 0);
   const denda = Math.round(pokok * 0.02 * bulan);
   const total = pokok + denda;
-  const bulans = getCheckedMonths("b-bulan-grid");
+  const bulans = currentPayBulans.slice();
   const pTahun = document.getElementById("b-periode-tahun").value || new Date().getFullYear();
   const perLabel = bulans.length ? esc(formatMonthsLabel(bulans, pTahun)) + ` (${bulans.length} Bulan)` : "";
   const actor = getActorLabel();
@@ -2733,7 +2730,7 @@ document.getElementById("tbody-rekapan").addEventListener("click", (e) => {
       document.getElementById("b-tanggal").value = p.tanggal_bayar;
       const per = getPayPeriodeList(p);
       document.getElementById("b-periode-tahun").value = String(per.tahun);
-      renderMonthCheckboxes("b-bulan-grid", "b-bln-cb", per.bulans);
+      setPaymentPeriodeDisplay(per.bulans, per.tahun);
       document.getElementById("b-tarif-bulan").value = per.bulans.length ? Math.round(p.biaya_pokok / per.bulans.length) : p.biaya_pokok;
       document.getElementById("b-pokok").value = p.biaya_pokok;
       document.getElementById("b-bulan").value = p.lama_jatuh_tempo_bulan;
@@ -3022,6 +3019,7 @@ function refreshAll() {
   renderWajibTable();
   renderPendataan();
   renderSkrdTable();
+  renderHistoriSkrd();
   renderPembayaranTable();
   renderRekapan();
   loadSettingsUI();
@@ -3301,11 +3299,11 @@ const todayStr = new Date().toISOString().slice(0, 10);
 document.getElementById("s-tanggal").value = todayStr;
 document.getElementById("b-tanggal").value = todayStr;
 document.getElementById("s-tahun").value = String(new Date().getFullYear());
-document.getElementById("skrd-filter-bulan").value = String(new Date().getMonth() + 1);
+document.getElementById("skrd-filter-bulan").value = "all";
 document.getElementById("skrd-filter-tahun").value = String(new Date().getFullYear());
-document.getElementById("b-periode-tahun").value = String(new Date().getFullYear());
+document.getElementById("b-periode-tahun").value = "";
+setPaymentPeriodeDisplay([], "");
 renderMonthCheckboxes("s-bulan-grid", "s-bln-cb", [new Date().getMonth() + 1]);
-renderMonthCheckboxes("b-bulan-grid", "b-bln-cb", [new Date().getMonth() + 1]);
 clearWajibForm();
 refreshAll();
 recalcPayment();
